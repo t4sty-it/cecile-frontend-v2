@@ -8,7 +8,7 @@ import AppParam from '@/components/AppParam/AppParam'
 import { Param } from '@/data/Param'
 import { Graph } from '@/data/Graph'
 import { Point } from '@/data/Point'
-import { useMousePosition } from '@/hooks/useMousePosition'
+import { useState } from 'react'
 import { useConnectionEvents } from './useConnectionEvents'
 import { useSelectionStore } from '@/contexts/SelectionContext'
 import { useSelectionEvents } from './useSelectionEvents'
@@ -50,8 +50,11 @@ export default function AppGraph({
     endConnection,
     cancelConnection
   } = useConnectionEvents(onToggleConnection)
-  
-  const mouse = useMousePosition()
+
+  // only tracked during a wire drag or rubber-band selection, so plain mouse
+  // moves don't re-render the canvas
+  const [mouse, setMouse] = useState<Point>({x: 0, y: 0})
+  const pointOf = (e: React.MouseEvent): Point => ({x: e.clientX, y: e.clientY})
 
   const { nodes: selectedNodes } = useSelectionStore()
 
@@ -75,21 +78,29 @@ export default function AppGraph({
     onDeleteNode(nodeId)
   }
 
+  const onMouseDown: React.MouseEventHandler = e => {
+    setMouse(pointOf(e))
+    beginSelection(pointOf(e))
+  }
+
   const onMouseUp: React.MouseEventHandler = e => {
     cancelConnection()
-    selectionStart && updateSelection(selectionStart, mouse, {additive: e.shiftKey})
+    selectionStart && updateSelection(selectionStart, pointOf(e), {additive: e.shiftKey})
     endSelection()
   }
 
   const onMouseMove: React.MouseEventHandler = e => {
+    if (connectionStarted() || selectionStart) {
+      setMouse(pointOf(e))
+    }
     if (selectionStart) {
-      updateSelection(selectionStart, mouse, {additive: e.shiftKey})
+      updateSelection(selectionStart, pointOf(e), {additive: e.shiftKey})
     }
   }
 
   return (
     <div className='app-graph'
-      onMouseDown={() => beginSelection(mouse)}
+      onMouseDown={onMouseDown}
       onMouseUp={onMouseUp}
       onMouseMove={onMouseMove}
     >
@@ -140,7 +151,10 @@ export default function AppGraph({
                 key={param.id}
                 name={param.name}
                 showInput={false}
-                onMouseDown={() => startConnection(param)}
+                onMouseDown={e => {
+                  setMouse(pointOf(e))
+                  startConnection(param)
+                }}
                 type='output'
               />
             )}

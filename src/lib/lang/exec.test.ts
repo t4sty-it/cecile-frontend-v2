@@ -25,8 +25,8 @@ function makeGraph() {
     ],
 
     [
-      { id: 'p1', dataType: 'number', name: 'output', offset: pos(), type: 'output', parentId: 'n1' },
-      { id: 'p2', dataType: 'number', name: 'input', offset: pos(), type: 'input', parentId: 'n2' },
+      { id: 'p1', dataType: 'number', name: 'output', type: 'output', parentId: 'n1' },
+      { id: 'p2', dataType: 'number', name: 'input', type: 'input', parentId: 'n2' },
     ],
 
     []
@@ -49,7 +49,7 @@ test('execCreate', () => {
     x: () => [
       {id: 'x', name: 'x', position: pos()},
       [
-        {id: 'xp', parentId: 'x', dataType: 'number', name: 'p', offset: pos(), type: 'input'}
+        {id: 'xp', parentId: 'x', dataType: 'number', name: 'p', type: 'input'}
       ]
     ]
   }
@@ -79,15 +79,15 @@ test('execConnect', () => {
       { id: 'n3', name: 'x', position: pos() }
     ],
     [
-      { id: 'p1', dataType: 'number', name: 'output', offset: pos(), type: 'output', parentId: 'n1' },
-      { id: 'p2', dataType: 'number', name: 'output', offset: pos(), type: 'output', parentId: 'n3' }
+      { id: 'p1', dataType: 'number', name: 'output', type: 'output', parentId: 'n1' },
+      { id: 'p2', dataType: 'number', name: 'output', type: 'output', parentId: 'n3' }
     ],
     []
   )
 
   const g2 = graphOf<Node, Param>(
     [{ id: 'n2', name: 'y', position: pos() }],
-    [{ id: 'p2', dataType: 'number', name: 'input', offset: pos(), type: 'input', parentId: 'n2' }],
+    [{ id: 'p2', dataType: 'number', name: 'input', type: 'input', parentId: 'n2' }],
     []
   )
  
@@ -105,9 +105,9 @@ function midiKeyboardInLikeGraph() {
   return graphOf<Node, Param>(
     [{ id: 'n1', name: 'midi-keyboard-in', position: pos() }],
     [
-      { id: 'p-device', dataType: 'string', name: 'device', offset: pos(), type: 'param', parentId: 'n1' },
-      { id: 'p-frequency', dataType: 'number', name: 'frequency', offset: pos(), type: 'output', parentId: 'n1' },
-      { id: 'p-velocity', dataType: 'number', name: 'velocity', offset: pos(), type: 'output', parentId: 'n1' },
+      { id: 'p-device', dataType: 'string', name: 'device', type: 'param', parentId: 'n1' },
+      { id: 'p-frequency', dataType: 'number', name: 'frequency', type: 'output', parentId: 'n1' },
+      { id: 'p-velocity', dataType: 'number', name: 'velocity', type: 'output', parentId: 'n1' },
     ],
     []
   )
@@ -116,7 +116,7 @@ function midiKeyboardInLikeGraph() {
 function ahrLikeGraph() {
   return graphOf<Node, Param>(
     [{ id: 'n2', name: 'ahr', position: pos() }],
-    [{ id: 'p-input', dataType: 'number', name: 'input', offset: pos(), type: 'input', parentId: 'n2' }],
+    [{ id: 'p-input', dataType: 'number', name: 'input', type: 'input', parentId: 'n2' }],
     []
   )
 }
@@ -139,15 +139,15 @@ test('execConnect throws a recoverable CommandError when an outlet only matches 
 test('execConnect throws a recoverable CommandError when an inlet only matches a non-input param', () => {
   const g1 = graphOf<Node, Param>(
     [{ id: 'n1', name: 'osc', position: pos() }],
-    [{ id: 'p-output', dataType: 'number', name: 'output', offset: pos(), type: 'output', parentId: 'n1' }],
+    [{ id: 'p-output', dataType: 'number', name: 'output', type: 'output', parentId: 'n1' }],
     []
   )
 
   const g2 = graphOf<Node, Param>(
     [{ id: 'n2', name: 'ahr', position: pos() }],
     [
-      { id: 'p-attack', dataType: 'number', name: 'attack', offset: pos(), type: 'param', parentId: 'n2' },
-      { id: 'p-input', dataType: 'number', name: 'input', offset: pos(), type: 'input', parentId: 'n2' },
+      { id: 'p-attack', dataType: 'number', name: 'attack', type: 'param', parentId: 'n2' },
+      { id: 'p-input', dataType: 'number', name: 'input', type: 'input', parentId: 'n2' },
     ],
     []
   )
@@ -178,8 +178,8 @@ test('exec', () => {
     ],
 
     [
-      {id: 'p1', dataType: 'number', name: 'output', offset: pos(), type: 'output', parentId: 'n1'},
-      {id: 'p2', dataType: 'number', name: 'input', offset: pos(), type: 'input', parentId: 'n2'},
+      {id: 'p1', dataType: 'number', name: 'output', type: 'output', parentId: 'n1'},
+      {id: 'p2', dataType: 'number', name: 'input', type: 'input', parentId: 'n2'},
     ],
     
     []
@@ -202,8 +202,8 @@ function multilineBuilders(): Record<string, () => [Node, Param[]]> {
     return [
       { id, name, position: pos() },
       [
-        { id: `${id}.in`, dataType: 'signal', name: 'input', offset: pos(), type: 'input', parentId: id },
-        { id: `${id}.out`, dataType: 'signal', name: 'output', offset: pos(), type: 'output', parentId: id },
+        { id: `${id}.in`, dataType: 'signal', name: 'input', type: 'input', parentId: id },
+        { id: `${id}.out`, dataType: 'signal', name: 'output', type: 'output', parentId: id },
       ]
     ]
   }
@@ -274,8 +274,8 @@ function templateEnv() {
     return [
       { id, name, position: pos() },
       [
-        { id: `${id}.in`, dataType: 'signal', name: 'input', offset: pos(), type: 'input', parentId: id },
-        { id: `${id}.out`, dataType: 'signal', name: 'output', offset: pos(), type: 'output', parentId: id },
+        { id: `${id}.in`, dataType: 'signal', name: 'input', type: 'input', parentId: id },
+        { id: `${id}.out`, dataType: 'signal', name: 'output', type: 'output', parentId: id },
       ]
     ]
   }

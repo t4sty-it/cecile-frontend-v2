@@ -132,7 +132,7 @@ export default function GraphPage() {
   }
 
   const onCommand = (cmd: string) => {
-    return graph.execCommand(cmd, currentParentId)
+    return graph.execCommand(cmd, mousePositionRef.current, currentParentId)
   }
   
   const [hints, setHints] = useState<string[]>([])

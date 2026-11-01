@@ -35,7 +35,6 @@ const buildParams: (node: Node, nodeType: string, overrides: Record<string, stri
 = (node, nodeType, overrides) => nodes[nodeType].params().map(paramData => ({
   id: Math.random() + '',
   parentId: node.id,
-  offset: {x: 0, y: 0},
   ...paramData,
   value: overrides[paramData.name] ?? paramData.value
 }))

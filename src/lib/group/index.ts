@@ -180,11 +180,6 @@ export function ungroupNode(graph: GraphData, groupId: string): GraphData {
   }
 }
 
-const pinOffset = (type: 'input' | 'output', idx: number): Point => ({
-  x: type == 'input' ? 0 : 220,
-  y: 8 + (idx + 1) * 25 + 25 / 2,
-})
-
 const pinName = (type: 'input' | 'output', idx: number) =>
   idx === 0
     ? type
@@ -203,7 +198,6 @@ export function pinsOf(nodes: Node[], params: Param[], group: Node): Param[] {
       return { ...param, parentId: group.id, name: port.label ?? pinName(param.type as 'input' | 'output', idx) }
     })
   return [...pinsOfType('inlet'), ...pinsOfType('outlet')]
-    .map((p, idx) => ({ ...p, offset: pinOffset(p.type as 'input' | 'output', idx) }))
 }
 
 // expects a normalized graph

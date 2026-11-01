@@ -1,13 +1,10 @@
-import { Point, isPoint } from "./Point"
-
 type Id = {id: string}
 type ParentId = {parentId: string}
-type Offset = {offset: Point}
 
 export type ValueSetter = {setValue: (v: number | string) => void}
 export type ValueGetter = { getValue: () => number | string }
 
-export type Param = ParamData & Id & ParentId & Offset
+export type Param = ParamData & Id & ParentId
 
 export interface ParamData {
   name: string
@@ -75,8 +72,6 @@ export function isParam(p: object): p is Param {
     hasKeyOfType<Param>(p, 'name', 'string') &&
     hasKeyOfType<Param>(p, 'type', 'string') &&
     hasKeyOfType<Param>(p, 'dataType', 'string') &&
-    hasKeyOfType<Param>(p, 'parentId', 'string') &&
-    Object.keys(p).includes('offset') &&
-    isPoint(p['offset' as keyof typeof p])
+    hasKeyOfType<Param>(p, 'parentId', 'string')
   )
 }

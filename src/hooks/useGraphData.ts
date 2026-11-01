@@ -6,7 +6,6 @@ import { Definitions, execProgram } from "@/lib/lang";
 import { useEffect, useState } from "react";
 import { nodes as nodeConstructors } from '@/lib/commands/node/nodes'
 import { buildNode } from "@/lib/commands/node";
-import { useMousePosition } from "./useMousePosition";
 import { descendantIds, GraphData, GROUP_NODE_NAME, groupNodes, PortBuilder, ungroupNode, viewOf } from "@/lib/group";
 import { useHistory } from "@/lib/history/useHistory";
 
@@ -36,8 +35,6 @@ export function useGraphData() {
     const timeout = setTimeout(() => setError(null), 5000)
     return () => clearTimeout(timeout)
   }, [error])
-
-  const mousePosition = useMousePosition()
 
   // the canvas may hand over group pins, i.e. port params re-parented to the group
   const toggleConnection = (srcPin: Param, dstPin: Param) => {
@@ -80,10 +77,8 @@ export function useGraphData() {
     }))
   }
 
-  const buildPort: PortBuilder = (type, position, parentId) => {
-    const [node, ports] = buildNode(type, { nodeOverrides: { name: type, position, parentId } })
-    return [node, ports.map(_fixParamOffset)]
-  }
+  const buildPort: PortBuilder = (type, position, parentId) =>
+    buildNode(type, { nodeOverrides: { name: type, position, parentId } })
 
   const group = (ids: string[], parentId: string | undefined): string => {
     const groupId = newId()
@@ -97,11 +92,10 @@ export function useGraphData() {
 
   // `draft` leaves the step open, e.g. while the new node is being placed
   const addNode = (node: Node, params: Param[], { draft = false } = {}) => {
-    const paramsWithFixedOffset = params.map(_fixParamOffset)
     const f = (s: Snapshot) => ({
       ...s,
       nodes: [...s.nodes, node],
-      params: [...s.params, ...paramsWithFixedOffset],
+      params: [...s.params, ...params],
     })
     if (draft) push(f)
     else change(f)
@@ -133,38 +127,15 @@ export function useGraphData() {
     }))
   }
 
-  const _fixParamOffset = (param: Param, idx: number) => ({
-    ...param,
-    offset: {
-      x: param.type == 'input' ? 0 : 220,
-      y: 8 + (idx + 1) * 25 + 25/2
-    }
-  }) as Param
-
-  const execCommand = (cmd: string, parentId?: string): boolean => {
+  // `position` is where new nodes go, i.e. the mouse when the command was submitted
+  const execCommand = (cmd: string, position: Point, parentId?: string): boolean => {
 
     const nodeBuilders = Object.fromEntries(
       Object.keys(nodeConstructors)
         .map(name => [
           name,
-          // build node; params will have zero offset...
-          () => buildNode(
-            name,
-            {
-              nodeOverrides: {
-                name: name,
-                position: mousePosition,
-                parentId,
-              }
-            }
-          )
-          // ...so we fix param offset "in post"
-          .map((x, idx) => idx == 0
-            ? (x as Node)
-            : (x as Param[]).map(_fixParamOffset)
-          ) as [Node, Param[]]
-        ]
-      )
+          () => buildNode(name, { nodeOverrides: { name, position, parentId } }),
+        ])
     )
 
     const langGraphOf = (graph: GraphData) => graphOf<Node, Param>(
@@ -181,13 +152,13 @@ export function useGraphData() {
       id: newId(),
       name: GROUP_NODE_NAME,
       group: true,
-      position: mousePosition,
+      position,
       parentId,
     })
 
     try {
       const { diff, definitions: newDefinitions } = execProgram(
-        cmd, levelGraph, nodeBuilders, mousePosition,
+        cmd, levelGraph, nodeBuilders, position,
         {}, // TODO pass the actual metaCommands
         { definitions, buildGroup },
       )

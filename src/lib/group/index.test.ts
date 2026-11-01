@@ -8,7 +8,7 @@ const node = (id: string, parentId?: string, x = 0, y = 0): Node =>
   ({ id, name: id, position: { x, y }, parentId })
 
 const param = (id: string, parentId: string, type: Param['type']): Param =>
-  ({ id, parentId, name: type, type, dataType: 'signal', offset: { x: 0, y: 0 } })
+  ({ id, parentId, name: type, type, dataType: 'signal' })
 
 const io = (id: string) => [param(`${id}.in`, id, 'input'), param(`${id}.out`, id, 'output')]
 
