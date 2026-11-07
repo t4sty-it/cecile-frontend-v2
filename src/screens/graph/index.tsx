@@ -23,6 +23,10 @@ import { Outlet } from "react-router-dom";
 import { useAudioGraph } from "@/hooks/useAudioGraph";
 import CommandPalette from "@/components/CommandPalette/CommandPalette";
 import { usePlacement } from "@/hooks/usePlacement";
+import PatchButton from "@/components/PatchButton/PatchButton";
+import SavePatchDialog from "@/components/PatchDialog/SavePatchDialog";
+import LoadPatchDialog from "@/components/PatchDialog/LoadPatchDialog";
+import { Patch } from "@/lib/patch";
 
 import './graph-page.scss'
 
@@ -35,6 +39,8 @@ export default function GraphPage() {
   const mousePositionRef = useMousePositionRef()
   const midiLearn = useMidiLearn()
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [patchDialog, setPatchDialog] = useState<'save' | 'load' | null>(null)
+  const [patchName, setPatchName] = useState('')
   const placement = usePlacement(graph.moveNode, graph.commit, graph.revert)
 
   const selection = useSelectionStore()
@@ -82,6 +88,13 @@ export default function GraphPage() {
   const undo = () => restore(graph.undo().nodes)
   const redo = () => restore(graph.redo().nodes)
 
+  // the selection and viewed group belong to the old patch
+  const loadPatch = (patch: Patch, name: string) => {
+    graph.load(patch)
+    navigate(undefined)
+    setPatchName(name)
+  }
+
   const onPaletteSelect =(nodeType: string) => {
     const [node, params] = buildNode(nodeType, {
       nodeOverrides: { name: nodeType, position: mousePositionRef.current, parentId: currentParentId }
@@ -104,6 +117,8 @@ export default function GraphPage() {
     [['Space'], _ => inputRef.current?.focus()],
     [['m'], () => midiLearn.start(onMidiLearned)],
     [['p'], () => setPaletteOpen(true)],
+    [['s'], () => setPatchDialog('save')],
+    [['o'], () => setPatchDialog('load')],
     [['g'], groupSelection],
     [['Shift', 'g'], ungroupSelection],
     [['a'], selectAll],
@@ -200,6 +215,10 @@ export default function GraphPage() {
 
       <PaletteButton onClick={() => setPaletteOpen(true)}/>
 
+      <PatchButton kind='save' onClick={() => setPatchDialog('save')}/>
+
+      <PatchButton kind='load' onClick={() => setPatchDialog('load')}/>
+
       <ConsoleInput
         ref={inputRef}
         onCommand={onCommand}
@@ -210,6 +229,19 @@ export default function GraphPage() {
 
       {paletteOpen &&
         <CommandPalette onSelect={onPaletteSelect} onClose={() => setPaletteOpen(false)}/>
+      }
+
+      {patchDialog == 'save' &&
+        <SavePatchDialog
+          name={patchName}
+          serialize={graph.serialize}
+          onSaved={setPatchName}
+          onClose={() => setPatchDialog(null)}
+        />
+      }
+
+      {patchDialog == 'load' &&
+        <LoadPatchDialog onLoad={loadPatch} onClose={() => setPatchDialog(null)}/>
       }
 
       <Outlet context={docsContext}/>

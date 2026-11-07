@@ -10,6 +10,8 @@ undoes your typing, not the patch).
 |-----|--------|
 | <kbd>Space</kbd> | Focus the console input. |
 | <kbd>p</kbd> | Open the command palette, to place a module from a list. |
+| <kbd>s</kbd> | Save the patch in this browser, or export it as a `.json` file. Audio files picked in `sample` modules aren't saved. |
+| <kbd>o</kbd> | Load a patch saved in this browser, or import a `.json` file. Loading can be undone. |
 | <kbd>m</kbd> | Start [MIDI learn](../README.md#midi-learn): touch a control on your MIDI device and the matching module is placed under the cursor. |
 | <kbd>g</kbd> | Collapse the selected nodes into a [group](language.md#groups). |
 | <kbd>Shift</kbd> + <kbd>g</kbd> | Ungroup the selected groups, putting their contents back in place. |
@@ -18,7 +20,7 @@ undoes your typing, not the patch).
 | <kbd>Delete</kbd> / <kbd>Backspace</kbd> | Delete the selected modules, with their wires (and contents, for groups). |
 | <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>z</kbd> | Undo the last change to the patch: modules, wires, params, groups, commands and moves. |
 | <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>z</kbd>, <kbd>Ctrl</kbd> + <kbd>y</kbd> | Redo. |
-| <kbd>Esc</kbd> | Close the docs or the command palette, or cancel placing a module. |
+| <kbd>Esc</kbd> | Close the docs, the command palette or the save / load dialogs, or cancel placing a module. |
 
 ## Console
 
