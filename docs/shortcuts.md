@@ -4,6 +4,9 @@ Keyboard shortcuts work anywhere on the canvas. While the console is focused, ty
 the console instead, so the editor shortcuts below don't fire (there, <kbd>Ctrl</kbd> + <kbd>z</kbd>
 undoes your typing, not the patch).
 
+The command palette, save, load and MIDI learn are also in the menu at the top right of the
+editor, which lists their keys.
+
 ## Editor
 
 | Key | Action |

@@ -132,14 +132,17 @@ be asked for permission the first time.
 | <kbd>Space</kbd> | Focus the command console |
 | <kbd>m</kbd> | Start MIDI learn |
 | <kbd>p</kbd> | Open the command palette |
+| <kbd>s</kbd> / <kbd>o</kbd> | Save the patch / load a patch (in the browser or as a `.json` file) |
 | <kbd>g</kbd> / <kbd>Shift</kbd>+<kbd>g</kbd> | Group the selection / ungroup the selected groups |
 | <kbd>a</kbd> / <kbd>Shift</kbd>+<kbd>a</kbd> | Select all / clear the selection |
 | <kbd>Delete</kbd> / <kbd>Backspace</kbd> | Delete the selection |
+| <kbd>Ctrl</kbd>+<kbd>z</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>z</kbd> | Undo / redo (<kbd>⌘</kbd> on macOS) |
 | <kbd>Enter</kbd> | Run the command in the console |
 | <kbd>Shift</kbd>+<kbd>Enter</kbd> | New line in the console |
 | <kbd>↑</kbd> / <kbd>↓</kbd> | Browse the command history (from the first / last line) |
 
-See [Shortcuts](docs/shortcuts.md) for the full list, including mouse gestures.
+The palette, save, load and MIDI learn are also in the menu at the top right. See
+[Shortcuts](docs/shortcuts.md) for the full list, including mouse gestures.
 
 ## Development
 

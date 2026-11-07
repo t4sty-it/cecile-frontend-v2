@@ -440,7 +440,8 @@ inlet and outlet can therefore be connected without naming them, as in
   module type. Fuzzy matching also searches definitions first.
 - Meta commands, `?` and blank-only bodies are not allowed inside a
   definition.
-- Definitions are not saved: they last until the page is reloaded.
+- Definitions belong to the patch: saving it (<kbd>s</kbd>) saves them too, and
+  loading a patch replaces them. Unsaved, they last until the page is reloaded.
 
 ## Fuzzy matching and abbreviations
 
