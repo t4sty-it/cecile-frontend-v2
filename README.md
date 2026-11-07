@@ -136,6 +136,7 @@ be asked for permission the first time.
 | <kbd>g</kbd> / <kbd>Shift</kbd>+<kbd>g</kbd> | Group the selection / ungroup the selected groups |
 | <kbd>a</kbd> / <kbd>Shift</kbd>+<kbd>a</kbd> | Select all / clear the selection |
 | <kbd>Delete</kbd> / <kbd>Backspace</kbd> | Delete the selection |
+| <kbd>Ctrl</kbd>+<kbd>c</kbd> / <kbd>Ctrl</kbd>+<kbd>v</kbd> | Copy the selection / paste it under the cursor (<kbd>⌘</kbd> on macOS) |
 | <kbd>Ctrl</kbd>+<kbd>z</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>z</kbd> | Undo / redo (<kbd>⌘</kbd> on macOS) |
 | <kbd>Enter</kbd> | Run the command in the console |
 | <kbd>Shift</kbd>+<kbd>Enter</kbd> | New line in the console |

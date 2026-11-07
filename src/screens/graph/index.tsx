@@ -27,6 +27,7 @@ import MidiLearnModal from "@/components/MidiLearnModal/MidiLearnModal";
 import SavePatchDialog from "@/components/PatchDialog/SavePatchDialog";
 import LoadPatchDialog from "@/components/PatchDialog/LoadPatchDialog";
 import { Patch } from "@/lib/patch";
+import { Clip } from "@/lib/clipboard";
 
 import './graph-page.scss'
 
@@ -71,6 +72,19 @@ export default function GraphPage() {
 
   const deselectAll = () => {
     selection.set([])
+  }
+
+  // in memory rather than the system clipboard, so file params (samples) survive
+  const clipboard = useRef<Clip | null>(null)
+
+  const copySelected = () => {
+    const clip = graph.copy(selection.nodes.filter(id => view.nodes.some(n => n.id == id)))
+    if (clip != null) clipboard.current = clip
+  }
+
+  const paste = () => {
+    if (clipboard.current == null) return
+    selection.set(graph.paste(clipboard.current, mousePositionRef.current, currentParentId))
   }
 
   const deleteSelected = () => {
@@ -125,6 +139,10 @@ export default function GraphPage() {
     [['Shift', 'a'], deselectAll],
     [['Backspace'], deleteSelected],
     [['Delete'], deleteSelected],
+    [['Control', 'c'], copySelected],
+    [['Meta', 'c'], copySelected],
+    [['Control', 'v'], paste],
+    [['Meta', 'v'], paste],
     [['Control', 'z'], undo],
     [['Meta', 'z'], undo],
     [['Control', 'Shift', 'z'], redo],

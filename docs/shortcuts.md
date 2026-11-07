@@ -21,6 +21,8 @@ editor, which lists their keys.
 | <kbd>a</kbd> | Select every module at the current level. |
 | <kbd>Shift</kbd> + <kbd>a</kbd> | Clear the selection. |
 | <kbd>Delete</kbd> / <kbd>Backspace</kbd> | Delete the selected modules, with their wires (and contents, for groups). |
+| <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>c</kbd> | Copy the selected modules (with the wires between them, and contents, for groups). |
+| <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>v</kbd> | Paste the copied modules under the cursor, at the current level, and select them. |
 | <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>z</kbd> | Undo the last change to the patch: modules, wires, params, groups, commands and moves. |
 | <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>z</kbd>, <kbd>Ctrl</kbd> + <kbd>y</kbd> | Redo. |
 | <kbd>Esc</kbd> | Close the docs, the command palette or the save / load dialogs, or cancel placing a module. |

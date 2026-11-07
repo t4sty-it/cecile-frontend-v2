@@ -9,6 +9,7 @@ import { buildNode } from "@/lib/commands/node";
 import { descendantIds, GraphData, GROUP_NODE_NAME, groupNodes, PortBuilder, ungroupNode, viewOf } from "@/lib/group";
 import { useHistory } from "@/lib/history/useHistory";
 import { emptyPatch, Patch, toSaved } from "@/lib/patch";
+import { Clip, copyNodes, pasteNodes } from "@/lib/clipboard";
 
 const newId = () => '' + Math.random()
 
@@ -98,6 +99,18 @@ export function useGraphData() {
     })
     if (draft) push(f)
     else change(f)
+  }
+
+  // pastes a clip, returning the ids of the pasted roots, e.g. to select them
+  const paste = (clip: Clip, position: Point, parentId: string | undefined): string[] => {
+    const pasted = pasteNodes(clip, position, parentId, newId)
+    change(s => ({
+      ...s,
+      nodes: [...s.nodes, ...pasted.nodes],
+      params: [...s.params, ...pasted.params],
+      edges: [...s.edges, ...pasted.edges],
+    }))
+    return pasted.nodes.filter(n => n.parentId === parentId).map(n => n.id)
   }
 
   const removeNodes = (ids: string[]) => {
@@ -196,6 +209,8 @@ export function useGraphData() {
     nodes, params, edges, error, definitions,
     toggleConnection, moveNode, moveNodes,
     addNode, removeNodes, updateParam,
+    copy: (ids: string[]) => copyNodes({ nodes, params, edges }, ids),
+    paste,
     group, ungroup,
     execCommand, clearError,
     commit, undo, redo, revert,
