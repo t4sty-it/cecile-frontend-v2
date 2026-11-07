@@ -2,25 +2,24 @@ import { Node } from "@/data/Node";
 import { Param } from "@/data/Param";
 import { add, Point } from "@/data/Point";
 import { graphOf, union, valuesOf } from "@/lib/graph";
-import { Definitions, execProgram } from "@/lib/lang";
+import { execProgram } from "@/lib/lang";
 import { useEffect, useState } from "react";
 import { nodes as nodeConstructors } from '@/lib/commands/node/nodes'
 import { buildNode } from "@/lib/commands/node";
 import { descendantIds, GraphData, GROUP_NODE_NAME, groupNodes, PortBuilder, ungroupNode, viewOf } from "@/lib/group";
 import { useHistory } from "@/lib/history/useHistory";
+import { emptyPatch, Patch, toSaved } from "@/lib/patch";
 
 const newId = () => '' + Math.random()
 
 // everything undo/redo restores, kept in one value so an action is one step
-type Snapshot = GraphData & { definitions: Definitions }
-
-const emptySnapshot: Snapshot = { nodes: [], params: [], edges: [], definitions: {} }
+type Snapshot = Patch
 
 export function useGraphData() {
 
   // `push` changes the graph without recording it, `commit` records it as an
   // undo step: gestures (drags, placement) push on every move and commit at the end
-  const [snapshot, push, commit, navigate] = useHistory(emptySnapshot)
+  const [snapshot, push, commit, navigate] = useHistory(emptyPatch)
   // definitions are group templates defined from the console, global to the patch
   const { nodes, params, edges, definitions } = snapshot
   const [error, setError] = useState<string | null>(null)
@@ -188,6 +187,11 @@ export function useGraphData() {
   // drops uncommitted drafts, e.g. a cancelled placement
   const revert = () => navigate(0)
 
+  const serialize = () => toSaved(snapshot)
+  // one undo step, so loading over unsaved work can be undone; like undo, the
+  // caller should drop references (selection, viewed group) the patch lacks
+  const load = (patch: Patch) => change(() => patch)
+
   return {
     nodes, params, edges, error, definitions,
     toggleConnection, moveNode, moveNodes,
@@ -195,5 +199,6 @@ export function useGraphData() {
     group, ungroup,
     execCommand, clearError,
     commit, undo, redo, revert,
+    serialize, load,
   }
 }
