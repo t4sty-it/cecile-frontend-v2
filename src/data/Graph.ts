@@ -3,7 +3,8 @@ import { Node } from "./Node"
 import { Param } from "./Param"
 import { Point } from "./Point"
 
-// must match the node layout in AppNode/AppParam styles
+// must match the node layout in AppNode/AppParam styles (the header and
+// every param row are pinned to PARAM_ROW_HEIGHT there)
 const NODE_WIDTH = 220
 const NODE_PADDING_TOP = 8
 const PARAM_ROW_HEIGHT = 25

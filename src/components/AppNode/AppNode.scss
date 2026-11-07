@@ -16,7 +16,10 @@
     padding-left: 0.5rem;
     padding-right: 0.5rem;
     display: flex;
+    align-items: center;
     font-weight: 600;
+    // counts as one param row in data/Graph.ts (PARAM_ROW_HEIGHT)
+    height: 25px;
   }
 
   &__separator {
