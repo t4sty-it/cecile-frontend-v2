@@ -7,6 +7,7 @@ import { constant } from "./constant"
 import { filter } from "./filter"
 import { noise } from "./noise"
 import { ahr } from "./ahr"
+import { adsr } from "./adsr"
 import { clip } from "./clip"
 import { delay } from "./delay"
 import { display } from "./display"
@@ -26,6 +27,7 @@ export const nodes: Record<string, Node> = {
   filter,
   noise,
   ahr,
+  adsr,
   clip,
   delay,
   display,

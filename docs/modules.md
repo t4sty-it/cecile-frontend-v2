@@ -24,6 +24,7 @@ out of an outlet called `output`. Those are the ones a connector uses by default
 | `gain` | Amplifier / VCA. Its `gain` can be modulated by a signal. |
 | `delay` | Delay line with modulatable `time`. |
 | `ahr` | Slew / envelope follower. Rises towards the input at the `attack` rate, falls at the `release` rate, and stays within 0–1. Feed it a gate to get an envelope. |
+| `adsr` | Envelope generator driven by a gate on `input` (on while > 0). `attack`, `decay` and `release` are times in seconds, `sustain` is a level (0–1). Retriggering starts the attack from the current level. |
 | `clip` | Clamps the signal between `min` and `max`. |
 | `samphold` | Sample & hold. Captures the input on each rising edge of `trigger` that crosses `threshold`. |
 | `quantizer` | Snaps a signal (in semitones) to the nearest note of a `scale` (`major`, `minor harmonic`, `pentatonic`), after adding `offset`. |
