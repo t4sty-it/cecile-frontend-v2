@@ -46,3 +46,4 @@ editor, which lists their keys.
 | Drag a node | Move it (and every selected node). |
 | Drag from one inlet/outlet to another | Connect them. |
 | Double-click a group | Go inside it; the breadcrumb at the top leads back up. |
+| Click ▾ at the top left of a node's outlets | Collapse them into one row (▸ expands them again). Wires stay connected; expand to start a new one. |

@@ -11,6 +11,8 @@ export default function AppNode({
   label,
   inputParams,
   outputParams,
+  outputsCollapsed = false,
+  onToggleOutputs,
   style,
   onMove,
   onMoveEnd,
@@ -22,6 +24,9 @@ export default function AppNode({
   label?: string,
   inputParams?: ReactNode,
   outputParams?: ReactNode,
+  outputsCollapsed?: boolean,
+  // the toggle is only shown when given
+  onToggleOutputs?: () => void,
   style?: CSSProperties,
   onMove?: (delta: Point) => void,
   onMoveEnd?: () => void,
@@ -99,7 +104,20 @@ export default function AppNode({
         </div>
       </div>
       <div className="app-node__params app-node__params--input">{inputParams}</div>
-      <div className="app-node__params app-node__params--output">{outputParams}</div>
+      <div className="app-node__params app-node__params--output">
+        {onToggleOutputs &&
+          <button
+            className="app-node__outputs-toggle"
+            title={outputsCollapsed ? 'Show all outputs' : 'Collapse outputs'}
+            onMouseDown={e => e.stopPropagation()}
+            onDoubleClick={e => e.stopPropagation()}
+            onClick={onToggleOutputs}
+          >
+            {outputsCollapsed ? '▸' : '▾'}
+          </button>
+        }
+        {outputParams}
+      </div>
     </div>
   )
 }

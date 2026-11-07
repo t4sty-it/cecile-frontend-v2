@@ -17,15 +17,21 @@ export class Graph {
       this.nodeCache = Object.fromEntries(
         nodes.map(n => [n.id, n])
       )
-      // params are rendered inputs first, then outputs, one per row
+      // params are rendered inputs first, then outputs, one per row; a node
+      // with collapsed outputs shows them all on its first output row
       const rows = [
         ...params.filter(p => p.type !== 'output'),
         ...params.filter(p => p.type === 'output'),
       ]
       const rowCount: Record<string, number> = {}
+      const firstOutputRow: Record<string, number> = {}
       for (const p of rows) {
-        this.rowCache[p.id] = rowCount[p.parentId] ?? 0
-        rowCount[p.parentId] = this.rowCache[p.id] + 1
+        const row = rowCount[p.parentId] ?? 0
+        if (p.type === 'output') firstOutputRow[p.parentId] ??= row
+        this.rowCache[p.id] = p.type === 'output' && this.nodeCache[p.parentId]?.outputsCollapsed
+          ? firstOutputRow[p.parentId]
+          : row
+        rowCount[p.parentId] = row + 1
       }
     }
 

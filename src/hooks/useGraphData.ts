@@ -126,6 +126,15 @@ export function useGraphData() {
     })
   }
 
+  const toggleOutputs = (id: string) => {
+    change(s => ({
+      ...s,
+      nodes: s.nodes.map(node => node.id === id
+        ? { ...node, outputsCollapsed: !node.outputsCollapsed }
+        : node)
+    }))
+  }
+
   const updateParam = (id: string, value: string | number | File) => {
     change(s => ({
       ...s,
@@ -208,7 +217,7 @@ export function useGraphData() {
   return {
     nodes, params, edges, error, definitions,
     toggleConnection, moveNode, moveNodes,
-    addNode, removeNodes, updateParam,
+    addNode, removeNodes, updateParam, toggleOutputs,
     copy: (ids: string[]) => copyNodes({ nodes, params, edges }, ids),
     paste,
     group, ungroup,

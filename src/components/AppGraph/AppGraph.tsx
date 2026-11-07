@@ -25,6 +25,7 @@ export default function AppGraph({
   onToggleConnection,
   onUpdateParam,
   onEnterGroup,
+  onToggleOutputs,
 }: {
   nodes: Node[],
   params: Param[],
@@ -35,6 +36,7 @@ export default function AppGraph({
   onDeleteNode: (nodeId: string) => void,
   onToggleConnection: (src: Param, dst: Param) => void,
   onEnterGroup: (nodeId: string) => void,
+  onToggleOutputs: (nodeId: string) => void,
 }) {
 
   const graph = new Graph(nodes, params, edges)
@@ -76,6 +78,27 @@ export default function AppGraph({
   const deleteNode = (nodeId: string) => {
     removeFromSelection(nodeId)
     onDeleteNode(nodeId)
+  }
+
+  // collapsed outputs share one row: its wires all leave from there, but it
+  // can't start a new one, since it wouldn't know which output to use
+  const outputsOf = (node: Node) => {
+    const outputs = graph.outputParams(node)
+    if (node.outputsCollapsed && outputs.length > 1)
+      return <AppParam name={`${outputs.length} outputs`} showInput={false} type='output' />
+
+    return outputs.map(param =>
+      <AppParam
+        key={param.id}
+        name={param.name}
+        showInput={false}
+        onMouseDown={e => {
+          setMouse(pointOf(e))
+          startConnection(param)
+        }}
+        type='output'
+      />
+    )
   }
 
   const onMouseDown: React.MouseEventHandler = e => {
@@ -146,18 +169,13 @@ export default function AppGraph({
               />
             )}
             
-            outputParams={graph.outputParams(node).map(param =>
-              <AppParam
-                key={param.id}
-                name={param.name}
-                showInput={false}
-                onMouseDown={e => {
-                  setMouse(pointOf(e))
-                  startConnection(param)
-                }}
-                type='output'
-              />
-            )}
+            outputParams={outputsOf(node)}
+
+            outputsCollapsed={node.outputsCollapsed}
+
+            onToggleOutputs={graph.outputParams(node).length > 1
+              ? () => onToggleOutputs(node.id)
+              : undefined}
 
             onMove={(point: Point) => move(node, point)}
 

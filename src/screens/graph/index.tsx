@@ -198,6 +198,7 @@ export default function GraphPage() {
         onDeleteNode={id => graph.removeNodes([id])}
         onToggleConnection={graph.toggleConnection}
         onUpdateParam={graph.updateParam}
+        onToggleOutputs={graph.toggleOutputs}
         onEnterGroup={navigate}
       />
 

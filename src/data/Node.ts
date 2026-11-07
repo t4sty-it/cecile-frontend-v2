@@ -7,6 +7,8 @@ export interface Node {
   position: Point
   parentId?: string
   group?: boolean
+  // outputs drawn as a single row, all wires leaving from it
+  outputsCollapsed?: boolean
 }
 
 export function isNode(n: object): n is Node {

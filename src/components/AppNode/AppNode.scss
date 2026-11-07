@@ -29,7 +29,28 @@
 
   &__params {
     &--output {
+      position: relative;
       text-align: right;
+    }
+  }
+
+  // overlays the left end of the first output row, so it takes no row of its
+  // own and the wire math in data/Graph.ts is unaffected
+  &__outputs-toggle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    height: 25px;
+    padding: 0 0.5rem;
+    background: transparent;
+    border: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      color: #000;
     }
   }
 
