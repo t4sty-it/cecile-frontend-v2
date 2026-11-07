@@ -108,9 +108,9 @@ scale quantizer, MIDI-note-to-frequency conversion and a set of MIDI input modul
 
 ## MIDI learn
 
-You don't need to remember which MIDI module to use. Press <kbd>m</kbd> (or click the MIDI
-button), then move a control on your MIDI device. Cécile works out what kind of message it
-received and places the matching module under your mouse cursor, with `device`, `channel`
+You don't need to remember which MIDI module to use. Press <kbd>m</kbd> (or pick **MIDI
+learn** in the menu at the top right), then move a control on your MIDI device. Cécile works
+out what kind of message it received and places the matching module under your mouse cursor, with `device`, `channel`
 and (for CCs) the `cc` number already filled in:
 
 | You touch… | You get… |
@@ -181,7 +181,7 @@ src/
 ├── lib/audio_graph/   # reconciles the patch graph with the live Web Audio graph
 ├── lib/midi/          # MIDI parsing and MIDI-learn logic
 ├── data/              # plain, serializable Node / Param / Edge / Graph model
-├── components/        # canvas (AppGraph), console input, MIDI-learn button, …
+├── components/        # canvas (AppGraph), console input, top-right menu, …
 └── screens/           # splash and graph editor pages
 docs/                  # language and module reference (also shown in the app)
 plugins/               # Vite plugin compiling README.md and docs/*.md to HTML

@@ -1,0 +1,70 @@
+.app-menu {
+  position: absolute;
+  top: 0.5em;
+  right: 0.5em;
+  z-index: 800;
+
+  &__toggle {
+    display: grid;
+    place-content: center;
+    width: 2.25em;
+    height: 2.25em;
+
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    color: white;
+    cursor: pointer;
+    transition: background 150ms;
+
+    &:hover,
+    &[aria-expanded="true"] {
+      background: rgba(255, 255, 255, 0.15);
+    }
+  }
+
+  &__items {
+    position: absolute;
+    top: calc(100% + 0.25em);
+    right: 0;
+    min-width: 14em;
+    margin: 0;
+    padding: 0.3em 0;
+    list-style: none;
+
+    background: #2f2f2f;
+    border-radius: 4px;
+    box-shadow: 0 0 2em rgba(0, 0, 0, 0.4);
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    width: 100%;
+    padding: 0.45em 1em;
+
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    color: white;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    kbd {
+      font-family: inherit;
+      font-size: 0.85em;
+      opacity: 0.5;
+    }
+  }
+
+  &__label {
+    flex: 1;
+  }
+}

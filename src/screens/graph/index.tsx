@@ -2,8 +2,6 @@ import AppGraph from "@/components/AppGraph/AppGraph";
 import ConsoleInput, { ConsoleInputHandle } from "@/components/ConsoleInput/ConsoleInput";
 import { DocsOutletContext } from "@/components/DocsOverlay/DocsOverlay";
 import HelpButton from "@/components/HelpButton/HelpButton";
-import MidiLearnButton from "@/components/MidiLearnButton/MidiLearnButton";
-import PaletteButton from "@/components/PaletteButton/PaletteButton";
 import { Graph } from "@/data/Graph";
 import { Node } from "@/data/Node";
 import { useGraphData } from "@/hooks/useGraphData";
@@ -23,7 +21,9 @@ import { Outlet } from "react-router-dom";
 import { useAudioGraph } from "@/hooks/useAudioGraph";
 import CommandPalette from "@/components/CommandPalette/CommandPalette";
 import { usePlacement } from "@/hooks/usePlacement";
-import PatchButton from "@/components/PatchButton/PatchButton";
+import AppMenu from "@/components/AppMenu/AppMenu";
+import { LoadIcon, MidiIcon, PaletteIcon, SaveIcon } from "@/components/AppMenu/icons";
+import MidiLearnModal from "@/components/MidiLearnModal/MidiLearnModal";
 import SavePatchDialog from "@/components/PatchDialog/SavePatchDialog";
 import LoadPatchDialog from "@/components/PatchDialog/LoadPatchDialog";
 import { Patch } from "@/lib/patch";
@@ -206,18 +206,14 @@ export default function GraphPage() {
 
       <HelpButton/>
 
-      <MidiLearnButton
-        learning={midiLearn.learning}
-        start={midiLearn.start}
-        cancel={midiLearn.cancel}
-        onLearned={onMidiLearned}
-      />
+      <AppMenu items={[
+        { label: 'Command palette', icon: <PaletteIcon/>, shortcut: 'P', onSelect: () => setPaletteOpen(true) },
+        { label: 'Save patch', icon: <SaveIcon/>, shortcut: 'S', onSelect: () => setPatchDialog('save') },
+        { label: 'Load patch', icon: <LoadIcon/>, shortcut: 'O', onSelect: () => setPatchDialog('load') },
+        { label: 'MIDI learn', icon: <MidiIcon/>, shortcut: 'M', onSelect: () => midiLearn.start(onMidiLearned) },
+      ]}/>
 
-      <PaletteButton onClick={() => setPaletteOpen(true)}/>
-
-      <PatchButton kind='save' onClick={() => setPatchDialog('save')}/>
-
-      <PatchButton kind='load' onClick={() => setPatchDialog('load')}/>
+      {midiLearn.learning && <MidiLearnModal cancel={midiLearn.cancel}/>}
 
       <ConsoleInput
         ref={inputRef}
