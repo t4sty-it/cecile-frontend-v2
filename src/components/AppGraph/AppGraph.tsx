@@ -26,6 +26,7 @@ export default function AppGraph({
   onUpdateParam,
   onEnterGroup,
   onToggleOutputs,
+  onRelabelNode,
 }: {
   nodes: Node[],
   params: Param[],
@@ -37,6 +38,7 @@ export default function AppGraph({
   onToggleConnection: (src: Param, dst: Param) => void,
   onEnterGroup: (nodeId: string) => void,
   onToggleOutputs: (nodeId: string) => void,
+  onRelabelNode: (nodeId: string, label: string | undefined) => void,
 }) {
 
   const graph = new Graph(nodes, params, edges)
@@ -182,6 +184,8 @@ export default function AppGraph({
             onMoveEnd={onMoveNodesEnd}
 
             onDelete={() => deleteNode(node.id)}
+
+            onRelabel={label => onRelabelNode(node.id, label)}
 
             onDoubleClick={isGroup(node) ? () => onEnterGroup(node.id) : undefined}
             

@@ -135,6 +135,18 @@ export function useGraphData() {
     }))
   }
 
+  // an undefined label removes it
+  const relabelNode = (id: string, label: string | undefined) => {
+    change(s => ({
+      ...s,
+      nodes: s.nodes.map(node => {
+        if (node.id !== id) return node
+        const { label: _, ...rest } = node
+        return label === undefined ? rest : { ...rest, label }
+      })
+    }))
+  }
+
   const updateParam = (id: string, value: string | number | File) => {
     change(s => ({
       ...s,
@@ -217,7 +229,7 @@ export function useGraphData() {
   return {
     nodes, params, edges, error, definitions,
     toggleConnection, moveNode, moveNodes,
-    addNode, removeNodes, updateParam, toggleOutputs,
+    addNode, removeNodes, updateParam, toggleOutputs, relabelNode,
     copy: (ids: string[]) => copyNodes({ nodes, params, edges }, ids),
     paste,
     group, ungroup,

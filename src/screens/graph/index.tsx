@@ -199,6 +199,7 @@ export default function GraphPage() {
         onToggleConnection={graph.toggleConnection}
         onUpdateParam={graph.updateParam}
         onToggleOutputs={graph.toggleOutputs}
+        onRelabelNode={graph.relabelNode}
         onEnterGroup={navigate}
       />
 

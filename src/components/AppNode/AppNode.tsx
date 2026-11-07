@@ -5,6 +5,9 @@ import { cssClasses } from '@/utils/cssClasses'
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from 'react'
 import './AppNode.scss'
 
+// same as the language's Identifier, so the label stays selectable with `$:label`
+const isLabel = (s: string) => /^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(s)
+
 export default function AppNode({
   id,
   name,
@@ -18,6 +21,7 @@ export default function AppNode({
   onMoveEnd,
   onDelete,
   onDoubleClick,
+  onRelabel,
 }: {
   id: string,
   name: string,
@@ -32,7 +36,31 @@ export default function AppNode({
   onMoveEnd?: () => void,
   onDelete?: () => void,
   onDoubleClick?: () => void,
+  // double-clicking the title edits the label when given; undefined clears it
+  onRelabel?: (label: string | undefined) => void,
 }) {
+
+  // null when not editing
+  const [draft, setDraft] = useState<string | null>(null)
+  // Enter/Esc unmount the input, which may also fire blur: finish only once
+  const editDone = useRef(false)
+  const draftValid = draft === null || draft.trim() === '' || isLabel(draft.trim())
+  const startEditing: React.MouseEventHandler = e => {
+    if (!onRelabel) return
+    // don't also enter the group
+    e.stopPropagation()
+    editDone.current = false
+    setDraft(label ?? '')
+  }
+  const stopEditing = (commit: boolean) => {
+    if (draft === null || editDone.current) return
+    editDone.current = true
+    const next = draft.trim()
+    // an invalid label is dropped on blur
+    if (commit && next === '' && label !== undefined) onRelabel?.(undefined)
+    else if (commit && isLabel(next) && next !== label) onRelabel?.(next)
+    setDraft(null)
+  }
 
   const ref = useRef<HTMLDivElement>(null)
   const [offset, setOffset] = useState<Point>({x: 0, y: 0})
@@ -92,13 +120,49 @@ export default function AppNode({
   return (
     <div ref={ref} className={cx} style={style} onMouseDown={startDrag} onDoubleClick={onDoubleClick}>
       <div className="app-node__header">
-        <div className="app-node__name">{name}</div>
-        {label &&
-          <>
-            <div className="app-node__separator">:</div>
-            <div className="app-node__label">{label}</div>
-          </>
-        }
+        <div
+          className="app-node__title"
+          title={onRelabel ? 'Double-click to edit the label' : undefined}
+          onDoubleClick={startEditing}
+        >
+          <div className="app-node__name">{name}</div>
+          {draft !== null
+            ? <>
+              <div className="app-node__separator">:</div>
+              <input
+                className={cssClasses('app-node__label-input', !draftValid && 'app-node__label-input--invalid')}
+                autoFocus
+                value={draft}
+                placeholder="label"
+                size={Math.max(draft.length, 5)}
+                onChange={e => setDraft(e.target.value)}
+                onMouseDown={e => e.stopPropagation()}
+                onDoubleClick={e => e.stopPropagation()}
+                onBlur={() => stopEditing(true)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && draftValid) stopEditing(true)
+                  if (e.key === 'Escape') stopEditing(false)
+                }}
+              />
+            </>
+            : label &&
+              <>
+                <div className="app-node__separator">:</div>
+                <div className="app-node__label">{label}</div>
+              </>
+          }
+          {draft === null && onRelabel &&
+            <div className="app-node__edit-label">
+              <button
+                className='app-node-action icon-button'
+                title={label ? 'Edit label' : 'Add label'}
+                onMouseDown={e => e.stopPropagation()}
+                onDoubleClick={e => e.stopPropagation()}
+                onClick={startEditing}
+              >✏️</button>
+            </div>
+          }
+        </div>
         <div className="app-node__actions">
           <button className='app-node-action icon-button' onClick={onDelete}>🗑</button>
         </div>

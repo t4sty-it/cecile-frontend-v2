@@ -22,6 +22,26 @@
     height: 25px;
   }
 
+  &__title {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  &__label-input {
+    min-width: 0;
+    padding: 0 2px;
+    border: 1px solid #ccc;
+    border-radius: 2px;
+    font: inherit;
+    color: inherit;
+
+    &--invalid {
+      border-color: #d33;
+      outline-color: #d33;
+    }
+  }
+
   &__separator {
     padding-left: 1px;
     padding-right: 1px;
@@ -54,13 +74,20 @@
     }
   }
 
+  // pushed to the top right corner
   &__actions {
+    margin-left: auto;
+  }
+
+  &__actions,
+  &__edit-label {
     opacity: 0;
     transition: opacity 200ms;
   }
 
   &:hover {
-    #{$root}__actions {
+    #{$root}__actions,
+    #{$root}__edit-label {
       opacity: 1;
     }
   }
