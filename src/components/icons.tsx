@@ -1,0 +1,25 @@
+import {
+  ChevronDown, ChevronRight, CircleQuestionMark, FolderOpen, KeyboardMusic,
+  LayoutGrid, LucideIcon, LucideProps, Menu, Pencil, Save, Trash, X,
+} from 'lucide-react'
+
+// every icon in the app comes from here, so they share one size and stroke;
+// `size` defaults to 1em so an icon follows the font size of its button
+const icon = (Icon: LucideIcon) => {
+  const AppIcon = (props: LucideProps) =>
+    <Icon size="1em" strokeWidth={1.75} aria-hidden {...props} />
+  AppIcon.displayName = Icon.displayName
+  return AppIcon
+}
+
+export const MenuIcon = icon(Menu)
+export const PaletteIcon = icon(LayoutGrid)
+export const SaveIcon = icon(Save)
+export const LoadIcon = icon(FolderOpen)
+export const MidiIcon = icon(KeyboardMusic)
+export const DeleteIcon = icon(Trash)
+export const EditIcon = icon(Pencil)
+export const ExpandIcon = icon(ChevronRight)
+export const CollapseIcon = icon(ChevronDown)
+export const HelpIcon = icon(CircleQuestionMark)
+export const CloseIcon = icon(X)

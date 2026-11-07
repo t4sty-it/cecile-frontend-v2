@@ -46,5 +46,5 @@ editor, which lists their keys.
 | Drag a node | Move it (and every selected node). |
 | Drag from one inlet/outlet to another | Connect them. |
 | Double-click a group | Go inside it; the breadcrumb at the top leads back up. |
-| Click ✏️ after a node's title (or double-click the title) | Edit its label. <kbd>Enter</kbd> or clicking away saves, <kbd>Esc</kbd> cancels, an empty label removes it. Labels follow the [naming rules](language.md#naming-rules). |
-| Click ▾ at the top left of a node's outlets | Collapse them into one row (▸ expands them again). Wires stay connected; expand to start a new one. |
+| Click the pencil after a node's title (or double-click the title) | Edit its label. <kbd>Enter</kbd> or clicking away saves, <kbd>Esc</kbd> cancels, an empty label removes it. Labels follow the [naming rules](language.md#naming-rules). |
+| Click the down chevron at the top left of a node's outlets | Collapse them into one row (the right chevron expands them again). Wires stay connected; expand to start a new one. |

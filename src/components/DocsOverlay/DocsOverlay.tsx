@@ -1,6 +1,7 @@
 import { MouseEvent, useEffect, useRef } from "react"
 import { NavLink, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom"
 import { docs } from "@/lib/docs"
+import { CloseIcon } from "@/components/icons"
 import './DocsOverlay.scss'
 
 export type DocsOutletContext = {
@@ -63,7 +64,7 @@ export default function DocsOverlay() {
           <NavLink to="/graph/docs/language">Language</NavLink>
           <NavLink to="/graph/docs/modules">Modules</NavLink>
           <NavLink to="/graph/docs/shortcuts">Shortcuts</NavLink>
-          <button className="docs-overlay__close" title="Close (Esc)" onClick={close}>×</button>
+          <button className="docs-overlay__close" title="Close (Esc)" onClick={close}><CloseIcon /></button>
         </nav>
 
         <div className="docs-overlay__scroll" ref={scrollRef}>

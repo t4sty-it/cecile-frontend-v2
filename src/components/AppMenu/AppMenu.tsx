@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useRef, useState } from 'react'
-import { MenuIcon } from './icons'
+import { MenuIcon } from '@/components/icons'
 import './AppMenu.scss'
 
 export type MenuItem = {
@@ -48,7 +48,7 @@ export default function AppMenu({ items }: { items: MenuItem[] }) {
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
       >
-        <MenuIcon/>
+        <MenuIcon size={20} />
       </button>
 
       {open &&

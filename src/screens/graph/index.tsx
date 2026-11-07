@@ -22,7 +22,7 @@ import { useAudioGraph } from "@/hooks/useAudioGraph";
 import CommandPalette from "@/components/CommandPalette/CommandPalette";
 import { usePlacement } from "@/hooks/usePlacement";
 import AppMenu from "@/components/AppMenu/AppMenu";
-import { LoadIcon, MidiIcon, PaletteIcon, SaveIcon } from "@/components/AppMenu/icons";
+import { LoadIcon, MidiIcon, PaletteIcon, SaveIcon } from "@/components/icons";
 import MidiLearnModal from "@/components/MidiLearnModal/MidiLearnModal";
 import SavePatchDialog from "@/components/PatchDialog/SavePatchDialog";
 import LoadPatchDialog from "@/components/PatchDialog/LoadPatchDialog";
@@ -227,10 +227,10 @@ export default function GraphPage() {
       <HelpButton/>
 
       <AppMenu items={[
-        { label: 'Command palette', icon: <PaletteIcon/>, shortcut: 'P', onSelect: () => setPaletteOpen(true) },
-        { label: 'Save patch', icon: <SaveIcon/>, shortcut: 'S', onSelect: () => setPatchDialog('save') },
-        { label: 'Load patch', icon: <LoadIcon/>, shortcut: 'O', onSelect: () => setPatchDialog('load') },
-        { label: 'MIDI learn', icon: <MidiIcon/>, shortcut: 'M', onSelect: () => midiLearn.start(onMidiLearned) },
+        { label: 'Command palette', icon: <PaletteIcon size={20} />, shortcut: 'P', onSelect: () => setPaletteOpen(true) },
+        { label: 'Save patch', icon: <SaveIcon size={20} />, shortcut: 'S', onSelect: () => setPatchDialog('save') },
+        { label: 'Load patch', icon: <LoadIcon size={20} />, shortcut: 'O', onSelect: () => setPatchDialog('load') },
+        { label: 'MIDI learn', icon: <MidiIcon size={20} />, shortcut: 'M', onSelect: () => midiLearn.start(onMidiLearned) },
       ]}/>
 
       {midiLearn.learning && <MidiLearnModal cancel={midiLearn.cancel}/>}

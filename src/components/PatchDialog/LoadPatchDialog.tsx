@@ -2,6 +2,7 @@ import { Patch } from '@/lib/patch'
 import { deletePatch, listPatches, loadPatch, readPatchFile } from '@/lib/patch/storage'
 import { useRef, useState } from 'react'
 import PatchDialog from './PatchDialog'
+import { DeleteIcon } from '@/components/icons'
 import { usePatchAttempt } from './usePatchAttempt'
 
 // Loads a patch saved in the browser, or imports one from a file.
@@ -43,7 +44,7 @@ export default function LoadPatchDialog({
                 <span>{entry.name}</span>
                 <time>{new Date(entry.savedAt).toLocaleString()}</time>
               </button>
-              <button title="Delete" onClick={() => remove(entry.name)}>🗑</button>
+              <button title="Delete" onClick={() => remove(entry.name)}><DeleteIcon /></button>
             </li>
           )}
         </ul>

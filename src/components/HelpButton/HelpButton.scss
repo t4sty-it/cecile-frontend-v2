@@ -5,14 +5,11 @@
 
   display: grid;
   place-content: center;
-  width: 1.5em;
-  height: 1.5em;
+  width: 2.25em;
+  height: 2.25em;
 
-  border: 1.5px solid currentColor;
   border-radius: 50%;
   color: white;
-  font-weight: 600;
-  text-decoration: none;
   transition: background 150ms;
 
   &:hover {

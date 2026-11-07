@@ -3,6 +3,7 @@ import { Point } from '@/data/Point'
 import { useLatest } from '@/hooks/useLatest'
 import { cssClasses } from '@/utils/cssClasses'
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from 'react'
+import { CollapseIcon, DeleteIcon, EditIcon, ExpandIcon } from '@/components/icons'
 import './AppNode.scss'
 
 // same as the language's Identifier, so the label stays selectable with `$:label`
@@ -159,12 +160,12 @@ export default function AppNode({
                 onMouseDown={e => e.stopPropagation()}
                 onDoubleClick={e => e.stopPropagation()}
                 onClick={startEditing}
-              >✏️</button>
+              ><EditIcon /></button>
             </div>
           }
         </div>
         <div className="app-node__actions">
-          <button className='app-node-action icon-button' onClick={onDelete}>🗑</button>
+          <button className='app-node-action icon-button' title="Delete" onClick={onDelete}><DeleteIcon /></button>
         </div>
       </div>
       <div className="app-node__params app-node__params--input">{inputParams}</div>
@@ -177,7 +178,7 @@ export default function AppNode({
             onDoubleClick={e => e.stopPropagation()}
             onClick={onToggleOutputs}
           >
-            {outputsCollapsed ? '▸' : '▾'}
+            {outputsCollapsed ? <ExpandIcon /> : <CollapseIcon />}
           </button>
         }
         {outputParams}

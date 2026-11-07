@@ -4,7 +4,8 @@
   height: 100%;
   background: #4898b1;
 
-  svg {
+  // only the wire and selection layers, not icons inside nodes
+  > svg {
     // border: 1px solid red;
     position: absolute;
     width: 100%;

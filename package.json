@@ -13,6 +13,7 @@
     "parser": "peggy --plugin ./node_modules/ts-pegjs/dist/tspegjs.js -o ./src/lib/lang/parser.ts --cache ./src/lib/lang/grammar.pegjs"
   },
   "dependencies": {
+    "lucide-react": "^1.70.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-reconciler": "^0.29.0",
