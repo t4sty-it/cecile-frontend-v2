@@ -189,7 +189,7 @@ Integer "integer"
   = _ [0-9]+ { return parseInt(text(), 10); }
 
 Identifier "identifier"
-  = [a-zA-Z_][a-zA-Z_-]* { return text() }
+  = [a-zA-Z_][a-zA-Z0-9_-]* { return text() }
 
 _ "whitespace"
   = [ \t]*

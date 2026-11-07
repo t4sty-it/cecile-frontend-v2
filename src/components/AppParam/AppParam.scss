@@ -20,8 +20,10 @@
     }
   }
 
+  // a column, so the inputs of a node line up; a longer name widens its own
+  // row instead of overflowing the box
   &__name {
-    width: $cols-width;
+    min-width: $cols-width;
   }
 
   &__input {

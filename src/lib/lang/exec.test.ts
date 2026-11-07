@@ -354,3 +354,27 @@ test('a template cannot instantiate itself', () => {
   expect(catchThrown(() => exec('loop := ( loop )\nloop', emptyGraph(), builders, p.of(0, 0), {}, env)))
     .toBeInstanceOf(CommandError)
 })
+
+test('a polyphonic note input wires one voice per frequency outlet, in order', () => {
+  const { builders, env } = templateEnv()
+  const poly = (): [Node, Param[]] => [
+    { id: 'poly', name: 'polynote4', position: pos() },
+    [1, 2, 3, 4].flatMap((i): Param[] => [
+      { id: `poly.f${i}`, dataType: 'signal', name: `frequency${i}`, type: 'output', parentId: 'poly' },
+      { id: `poly.v${i}`, dataType: 'signal', name: `velocity${i}`, type: 'output', parentId: 'poly' },
+    ]),
+  ]
+  const diff = exec(
+    'voice := ( inlet:frequency > osc > outlet )\npolynote4 }frequency = frequency{ 4*voice',
+    emptyGraph(), { ...builders, polynote4: poly }, p.of(0, 0), {}, env,
+  )
+
+  const nodes = valuesOf(diff.nodes)
+  const params = valuesOf(diff.params)
+  const groupOf = (paramId: string) => nodes.find(n => n.id === params.find(p => p.id === paramId)!.parentId)!.parentId
+  const groups = nodes.filter(n => n.group).map(n => n.id)
+
+  const fromPoly = valuesOf(diff.edges).filter(e => e.src.startsWith('poly.'))
+  expect(fromPoly.map(e => e.src)).toEqual(['poly.f1', 'poly.f2', 'poly.f3', 'poly.f4'])
+  expect(fromPoly.map(e => groupOf(e.dst))).toEqual(groups)
+})

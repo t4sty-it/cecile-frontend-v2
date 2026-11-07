@@ -81,9 +81,9 @@ allowed (`3 * oscillator`).
 
 ### Naming rules
 
-Module types, labels and param names are identifiers: letters, `_` and `-`
-(not as the first character). Digits are **not** allowed, so `vco2` is not a
-valid label; use something like `vco_b` instead.
+Module types, labels and param names are identifiers: letters, `_`, and, after
+the first character, digits and `-`. So `vco2` is a valid label, but `2vco`
+is not.
 
 ## Selecting modules
 
@@ -434,8 +434,8 @@ inlet and outlet can therefore be connected without naming them, as in
   values in through an inlet instead.
 - A definition can't use itself, directly or through another group:
   `loop := ( loop )` fails as soon as `loop` is created.
-- Group names follow the [naming rules](#naming-rules), so they can't contain
-  digits.
+- Group names follow the [naming rules](#naming-rules), so they can't start
+  with a digit.
 - A definition with the same name as a module type takes precedence over that
   module type. Fuzzy matching also searches definitions first.
 - Meta commands, `?` and blank-only bodies are not allowed inside a

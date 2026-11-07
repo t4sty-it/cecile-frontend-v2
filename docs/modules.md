@@ -55,3 +55,15 @@ move a control on your device.
 | `midi-poly-aftertouch-in` | Polyphonic aftertouch `note` and `pressure`. |
 | `midi-pc-in` | Program change `program`. |
 | `midi-sys-message-in` | Status byte of system messages. |
+| `polynote4`, `polynote8` | Polyphonic notes: spreads held notes over 4 or 8 voices, each with its own `frequencyN` and `velocityN` (a free voice first, otherwise the oldest note is stolen). Applies pitch bend (`pitchRange` in semitones) to every voice. |
+
+To play a voice polyphonically, define it as a [group](language.md#groups) and wire one copy
+per voice with `=`, which pairs `frequency1…4` with the four groups' `frequency` inlets in order:
+
+```cecile
+voice := ( inlet:frequency > frequency{ osc > outlet )
+polynote4 }frequency = frequency{ 4*voice > out
+```
+
+Wire `velocity` the same way (e.g. into an `ahr` driving a `gain` inside the voice) to hear notes
+start and stop.

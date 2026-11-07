@@ -332,7 +332,7 @@ function peg$parse(input, options) {
   var peg$r2 = /^[^ \n\r?]/;
   var peg$r3 = /^[0-9]/;
   var peg$r4 = /^[a-zA-Z_]/;
-  var peg$r5 = /^[a-zA-Z_\-]/;
+  var peg$r5 = /^[a-zA-Z0-9_\-]/;
   var peg$r6 = /^[ \t]/;
 
   var peg$e0 = peg$otherExpectation("newline");
@@ -379,7 +379,7 @@ function peg$parse(input, options) {
   var peg$e41 = peg$otherExpectation("integer");
   var peg$e42 = peg$otherExpectation("identifier");
   var peg$e43 = peg$classExpectation([["a", "z"], ["A", "Z"], "_"], false, false);
-  var peg$e44 = peg$classExpectation([["a", "z"], ["A", "Z"], "_", "-"], false, false);
+  var peg$e44 = peg$classExpectation([["a", "z"], ["A", "Z"], ["0", "9"], "_", "-"], false, false);
   var peg$e45 = peg$otherExpectation("whitespace");
   var peg$e46 = peg$classExpectation([" ", "\t"], false, false);
 // @ts-ignore
@@ -425,12 +425,12 @@ function peg$parse(input, options) {
 // @ts-ignore
 	return {
 // @ts-ignore
-    	action: "define",
+    action: "define",
 // @ts-ignore
-        name,
+    name,
 // @ts-ignore
-        body: [head, ...tail.map(t => t[2])]
-    }
+    body: [head, ...tail.map(t => t[2])]
+  }
 };// @ts-ignore
 
   var peg$f5 = function(head, tail) {
