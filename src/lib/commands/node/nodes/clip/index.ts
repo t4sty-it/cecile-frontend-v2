@@ -32,30 +32,34 @@ export const clip: Node = {
   build: actx => new Clip(actx)
 }
 
-class Clip extends CustomAudioNode {
+const BOUNDS = ['min', 'max'] as const
 
-  private min: GainNode
-  private max: GainNode
+class Clip extends CustomAudioNode {
 
   constructor(actx: AudioContext) {
     super(actx)
 
-    this.min = this.own(actx.createGain())
-    this.max = this.own(actx.createGain())
+    // bounds are worklet params fed by constant sources, so they can be both
+    // set and modulated by a signal (a GainNode with no input would be silent)
+    const sources = Object.fromEntries(BOUNDS.map(name => {
+      const src = this.own(actx.createConstantSource())
+      src.offset.value = 0
+      src.start()
+      return [name, src]
+    })) as Record<typeof BOUNDS[number], ConstantSourceNode>
 
     this.createWorklet('clip-processor', ClipProcessorUrl)
     .then(n => {
       this.in.connect(n)
       n.connect(this.out)
-      this.min.connect(n.parameters.get('min')!)
-      this.max.connect(n.parameters.get('max')!)
+      BOUNDS.forEach(name => sources[name].connect(n.parameters.get(name)!))
     })
 
-    this.params = ({
+    this.params = {
       input: this.in,
       output: this.out,
-      min: this.min.gain,
-      max:this.max.gain
-    })
+      min: sources.min.offset,
+      max: sources.max.offset,
+    }
   }
 }

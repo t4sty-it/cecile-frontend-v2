@@ -10,8 +10,10 @@ class ClipProcessor extends DisposableProcessor {
 				automationRate: 'k-rate'
 			},
 			{
+				// 0, not 1: the value comes from a connected ConstantSourceNode,
+				// which would otherwise be added on top of the default
 				name: 'max',
-				defaultValue: 1,
+				defaultValue: 0,
 				automationRate: 'k-rate'
 			}
 		]
@@ -24,7 +26,10 @@ class ClipProcessor extends DisposableProcessor {
 		const min = parameters.min[0]
 		const max = parameters.max[0]
 
-		for (let chn = 0; chn < input.length; chn++) {
+		// with no outputChannelCount, the output follows the input's channel
+		// count, so mono stays mono and stereo is clipped per channel
+		const channels = Math.min(input.length, output.length)
+		for (let chn = 0; chn < channels; chn++) {
 			const inFrame = input[chn]
 
 			for (let sampleIdx = 0; sampleIdx < inFrame.length; sampleIdx++) {
