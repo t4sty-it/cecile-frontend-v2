@@ -23,6 +23,7 @@ out of an outlet called `output`. Those are the ones a connector uses by default
 | `filter` | Biquad filter (`lowpass`, `highpass`, `bandpass`, `lowshelf`, `highshelf`, `peaking`, `notch`, `allpass`) with `frequency`, `q`, `gain` and `detune`. |
 | `gain` | Amplifier / VCA. Its `gain` can be modulated by a signal. |
 | `delay` | Delay line with modulatable `time`. |
+| `panner` | Stereo panner. `pan` goes from -1 (left) to 1 (right) and can be modulated by a signal. `output` is the stereo signal; `left` and `right` are its two channels as mono signals. |
 | `ahr` | Slew / envelope follower. Rises towards the input at the `attack` rate, falls at the `release` rate, and stays within 0–1. Feed it a gate to get an envelope. |
 | `adsr` | Envelope generator driven by a gate on `input` (on while > 0). `attack`, `decay` and `release` are times in seconds, `sustain` is a level (0–1). Retriggering starts the attack from the current level. |
 | `clip` | Clamps the signal between `min` and `max`. |

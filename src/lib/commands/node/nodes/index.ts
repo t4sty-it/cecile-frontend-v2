@@ -10,6 +10,7 @@ import { ahr } from "./ahr"
 import { adsr } from "./adsr"
 import { clip } from "./clip"
 import { delay } from "./delay"
+import { panner } from "./panner"
 import { display } from "./display"
 import { midiNodes } from "./midi"
 import { clock } from "./clock"
@@ -30,6 +31,7 @@ export const nodes: Record<string, Node> = {
   adsr,
   clip,
   delay,
+  panner,
   display,
   clock,
   samphold,
