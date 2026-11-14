@@ -23,13 +23,66 @@ out of an outlet called `output`. Those are the ones a connector uses by default
 | `filter` | Biquad filter (`lowpass`, `highpass`, `bandpass`, `lowshelf`, `highshelf`, `peaking`, `notch`, `allpass`) with `frequency`, `q`, `gain` and `detune`. |
 | `gain` | Amplifier / VCA. Its `gain` can be modulated by a signal. |
 | `delay` | Delay line with modulatable `time`. |
-| `panner` | Stereo panner. `pan` goes from -1 (left) to 1 (right) and can be modulated by a signal. `output` is the stereo signal; `left` and `right` are its two channels as mono signals. |
 | `ahr` | Slew / envelope follower. Rises towards the input at the `attack` rate, falls at the `release` rate, and stays within 0–1. Feed it a gate to get an envelope. |
 | `adsr` | Envelope generator driven by a gate on `input` (on while > 0). `attack`, `decay` and `release` are times in seconds, `sustain` is a level (0–1). Retriggering starts the attack from the current level. |
 | `clip` | Clamps the signal between `min` and `max`. |
 | `samphold` | Sample & hold. Captures the input on each rising edge of `trigger` that crosses `threshold`. |
 | `quantizer` | Snaps a signal (in semitones) to the nearest note of a `scale` (`major`, `minor harmonic`, `pentatonic`), after adding `offset`. |
 | `mtof` | Converts MIDI note numbers to frequency in Hz. |
+
+## Stereo
+
+A wire can carry a stereo signal, not only a mono one. Most modules pass whatever arrives
+straight through, so a stereo signal stays stereo through `gain`, `filter`, `delay`, `clip` and
+into `out`. When several wires go into the same inlet they are added together. A mono signal
+plugged into `out` plays on both speakers.
+
+There are two exceptions:
+
+- A stereo signal plugged into a param, such as `gain`, `frequency` or `pan`, is mixed down to
+  mono, `(left + right) / 2`.
+- `ahr` and `adsr` only use the left channel.
+
+| Module | Description |
+|--------|-------------|
+| `panner` | Places a signal in the stereo field. `pan` goes from -1 (left) through 0 (center) to 1 (right) and can be modulated by a signal. A mono input is panned at constant loudness. A stereo input has its balance shifted instead. `output` is the stereo result. `left` and `right` are its two channels as separate mono signals. |
+| `merge` | Joins two mono signals, on its `left` and `right` inlets, into one stereo `output`. A stereo signal plugged into either inlet is mixed down to mono first. It has no `input` inlet, so name the one you want when you connect to it. |
+| `widener` | Turns a mono signal into a wide stereo one by playing it slightly differently on each side, set by `amount` (0–1, modulatable) and `mode`. A stereo input is mixed down to mono first. |
+
+### Widener modes
+
+| Mode | What it does | Summed to mono |
+|------|--------------|----------------|
+| `phase` (default) | Shifts the phase of the right channel against the left, by up to 90° at `amount` 1, across the whole audible range. The sound gets wider and more diffuse, without an echo. | Keeps its tone. Only the overall level changes, by up to 3 dB. |
+| `haas` | Delays the right channel by up to 30 ms. Under 1 ms the sound moves towards the left, the side that arrives first. Higher up it gets wide and roomy but still leans left. | Sounds hollow and metallic, because the delay cancels some frequencies (comb filtering). |
+| `comb` | Adds a copy delayed by 15 ms to the left channel and subtracts it from the right, so each side gets the frequencies the other one lacks. `amount` sets how loud the copy is. | The copy cancels out exactly, leaving the original signal (up to 6 dB quieter). |
+
+"Summed to mono" is what happens on a phone speaker or a mono PA, where left and right are
+added together. Check a wide patch that way before relying on it.
+
+Slowly sweep a sound from side to side:
+
+```cecile
+osc > panner > out
+osc:lfo @frequency=0.2 > pan{ $panner
+```
+
+Process each side separately, then join them again:
+
+```cecile
+noise > panner
+$panner }left > filter @frequency=500 > left{ merge > out
+$panner }right > filter @frequency=5000 > right{ $merge
+```
+
+Widen a sawtooth:
+
+```cecile
+osc @shape=sawtooth @frequency=110 > widener @mode=phase @amount=1 > out
+```
+
+You can build the same effects by hand with `delay`, an all-pass `filter`, or a `gain` of -1,
+then join the two sides with `merge`.
 
 ## Outputs
 

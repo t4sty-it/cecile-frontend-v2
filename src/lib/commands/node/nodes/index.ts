@@ -11,6 +11,8 @@ import { adsr } from "./adsr"
 import { clip } from "./clip"
 import { delay } from "./delay"
 import { panner } from "./panner"
+import { merge } from "./merge"
+import { widener } from "./widener"
 import { display } from "./display"
 import { midiNodes } from "./midi"
 import { clock } from "./clock"
@@ -32,6 +34,8 @@ export const nodes: Record<string, Node> = {
   clip,
   delay,
   panner,
+  merge,
+  widener,
   display,
   clock,
   samphold,
