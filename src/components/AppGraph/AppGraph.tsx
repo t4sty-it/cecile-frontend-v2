@@ -13,6 +13,7 @@ import { useConnectionEvents } from './useConnectionEvents'
 import { useSelectionStore } from '@/contexts/SelectionContext'
 import { useSelectionEvents } from './useSelectionEvents'
 import { useMidiInputNames } from '@/hooks/useMidiInputNames'
+import { useAudioInputNames } from '@/hooks/useAudioInputNames'
 import { isGroup } from '@/lib/group'
 
 export default function AppGraph({
@@ -46,6 +47,17 @@ export default function AppGraph({
   const midiInputNames = useMidiInputNames(
     params.some(p => p.dynamicOptions === 'midi-input-device')
   )
+
+  const audioInputNames = useAudioInputNames(
+    params.some(p => p.dynamicOptions === 'audio-input-device')
+  )
+
+  const dynamicOptions = (param: Param) => {
+    const names = param.dynamicOptions === 'midi-input-device' ? midiInputNames
+      : param.dynamicOptions === 'audio-input-device' ? audioInputNames
+      : undefined
+    return names?.map(name => ({label: name, value: name}))
+  }
 
   const {
     connectionStart,
@@ -160,9 +172,7 @@ export default function AppGraph({
                 name={param.name}
                 value={param.dataType == 'file' ? (param.value as File | undefined)?.name : param.value?.toString()}
                 dataType={param.dataType}
-                options={param.dynamicOptions === 'midi-input-device'
-                  ? midiInputNames.map(name => ({label: name, value: name}))
-                  : param.options}
+                options={dynamicOptions(param) ?? param.options}
                 showInput={param.dataType != 'signal'}
                 connectable={param.type == 'input' && param.dataType != 'string' && param.dataType != 'file'}
                 onMouseUp={() => endConnection(param)}

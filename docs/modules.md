@@ -15,6 +15,7 @@ out of an outlet called `output`. Those are the ones a connector uses by default
 | `noise` | White noise. |
 | `constant` | Outputs a constant `value`. Useful as a control signal. |
 | `clock` | Pulse train at a given `bpm` and `pulseWidth`. |
+| `input` | Audio from a microphone or sound card input. Pick it in `device` (leave it empty for the system default) and set its level with `gain`. The browser asks for microphone access the first time; device names show up once it's granted. |
 
 ## Processing
 

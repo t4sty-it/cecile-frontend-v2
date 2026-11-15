@@ -20,6 +20,7 @@ import { samphold } from "./samphold"
 import { quantizer } from "./quantizer"
 import { mtof } from "./mtof"
 import { sample } from "./sample"
+import { input } from "./input"
 import { inlet, outlet } from "./ports"
 
 export const nodes: Record<string, Node> = {
@@ -44,5 +45,6 @@ export const nodes: Record<string, Node> = {
   sample,
   inlet,
   outlet,
+  input,
   ...midiNodes
 }

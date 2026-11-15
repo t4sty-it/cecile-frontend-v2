@@ -12,7 +12,7 @@ export interface ParamData {
   type: 'input' | 'output' | 'param'
   dataType: 'number' | 'string' | 'signal' | 'file'
   options?: ParamOption[]
-  dynamicOptions?: 'midi-input-device'
+  dynamicOptions?: 'midi-input-device' | 'audio-input-device'
   min?: number
   max?: number
 }
