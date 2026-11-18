@@ -21,6 +21,9 @@ import { quantizer } from "./quantizer"
 import { mtof } from "./mtof"
 import { sample } from "./sample"
 import { input } from "./input"
+import { reverb } from "./reverb"
+import { chorus } from "./chorus"
+import { waveshaper } from "./waveshaper"
 import { inlet, outlet } from "./ports"
 
 export const nodes: Record<string, Node> = {
@@ -46,5 +49,8 @@ export const nodes: Record<string, Node> = {
   inlet,
   outlet,
   input,
+  reverb,
+  chorus,
+  waveshaper,
   ...midiNodes
 }

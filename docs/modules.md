@@ -31,6 +31,22 @@ out of an outlet called `output`. Those are the ones a connector uses by default
 | `quantizer` | Snaps a signal (in semitones) to the nearest note of a `scale` (`major`, `minor harmonic`, `pentatonic`), after adding `offset`. |
 | `mtof` | Converts MIDI note numbers to frequency in Hz. |
 
+## Effects
+
+| Module | Description |
+|--------|-------------|
+| `waveshaper` | Distortion. Multiplies the signal by `drive` (modulatable, up to 16), then bends it through a `shape`: `soft` (tanh saturation), `hard` (clips at ±1), `cubic` (a gentler, rounder clip), `fold` and `sine` (fold back each time they reach ±1, so more drive adds harmonics instead of only getting louder), or `rectify` (absolute value, which sounds an octave up and adds a DC offset). `oversample` (`none`, `2x`, `4x`) reduces aliasing but costs more CPU. Stereo stays stereo. |
+| `chorus` | Plays the signal through a delay whose time is swept by a slow LFO. The left and right sweeps are 90° apart. `rate` is the LFO speed in Hz, `delay` the center delay in ms, and `depth` how far the delay swings, in ms. `feedback` (-0.95 to 0.95) turns it into a flanger at short delays. `mix` blends from dry (0) to wet (1). A stereo input is processed per side. |
+| `reverb` | Freeverb (by Jezar at Dreampoint). `size` sets how long the tail lasts, `damping` how fast its highs fade, `width` how stereo the tail is (0 is mono), and `mix` blends from dry (0) to wet (1). All four are 0–1 and can be modulated. A stereo input keeps its dry signal on each side. |
+
+`chorus` and `reverb` always output stereo, even from a mono input.
+
+Fold a sine, then add a chorus and some reverb:
+
+```cecile
+osc @frequency=110 > waveshaper @shape=fold @drive=3 > chorus > reverb @size=0.8 > out
+```
+
 ## Stereo
 
 A wire can carry a stereo signal, not only a mono one. Most modules pass whatever arrives
