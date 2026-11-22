@@ -9,6 +9,27 @@ tags:
 
 Let users publish and use modules that live outside this repo: an **open** marketplace with no curation and no backend of our own.
 
+## Status
+
+Phases 1–5 are implemented on `feat/plugins` (code in `src/lib/modules/`, contributor docs in `docs/publishing.md`); phase 6 (Faust) is left. Not yet tested in a real browser against a real published package.
+
+How it ended up, where it differs from the plan below:
+- **Imports are hoisted**: `useGraphData.execCommand` parses the program, fetches every `#import` first, then runs it synchronously as before (`exec.ts` is untouched; `#import` is a no-op meta command at run time). An import is usable on any line of the program, not only below it.
+- **Alias = node name**: a worklet node made via `wf` is stored with `name: "wf"`; the patch's `modules` maps the alias to `{package, version, kind, integrity}`. Abstractions are frozen into `definitions`, so they need no network once imported.
+- **Worklet code runs from a verified blob**: the main file is fetched, hashed (`sha256`, SRI format), and loaded from a `blob:` URL with a one-line prelude that shadows `registerProcessor`: names get a `package@version:` prefix (no clashes), `parameterDescriptors` come from the manifest with `defaultValue: 0`, `{dispose: true}` stops `process`, string params reach `onParam(name, value)`. So no SDK/base class is needed, but relative `import`s don't resolve: modules must be bundled.
+- **Placeholders** are built by `AudioGraph` itself (`src/lib/audio_graph/Placeholder.ts`) for any node without a builder; on every reconcile it swaps placeholders and real nodes as modules load or get blocked.
+- **Blame** (`src/lib/modules/blame.ts`, `hooks/useModuleBlame.ts`): `processorerror` → notice with "Block it"; hang = audio clock stalled 3s while running → block the module touched last (or all running), `AudioGraph.reset()`, notice; crash = per-tab breadcrumbs in localStorage (own tab id from sessionStorage, or another tab's gone stale for 3 min) → notice at startup. Blocked modules persist in localStorage and are re-enabled from the Libraries page. Built-in processors are *not* preloaded first: they read globals at call time, so it wouldn't protect them.
+- **Libraries page** at `/graph/libraries` (menu, key `l`): npm search (which already returns weekly downloads), GitHub stars cached 24h in localStorage, README rendered with `marked` + DOMPurify, relative URLs pointed at jsDelivr. "Use" types `#import <pkg>@<version> as <alias>` into the console.
+- Fetched files and exact-version manifests are kept in the Cache API (`cecile-modules`), so patches load offline.
+
+Left to do:
+- Faust (phase 6).
+- Try it in a browser with a real published test package (abstraction + worklet), including a deliberately hanging worklet to check the watchdog, and whether `close()` of a hung context resolves.
+- A dev loop for contributors: `#import` from a local URL (`http://localhost:...`); today the only way to test is publishing under a tag (`npm publish --tag next`).
+- GitHub as a second source (`github:alice/wavefolder@v1.2.0`, pinned to the commit), as discussed.
+- Abstractions importing other modules; upgrading an imported module to a new version; carrying `modules` along with copy/paste between patches.
+- The libraries page could be lazy-loaded (`marked` + DOMPurify grew the bundle).
+
 ## Principles
 
 - **Open, uncurated**: anyone can publish, nobody reviews. Safety must therefore come from the module *format*, never from trust: a published module must not be able to run arbitrary JS on the main thread (it would get the page origin: localStorage patches, future auth tokens, DOM, network).
@@ -17,7 +38,7 @@ Let users publish and use modules that live outside this repo: an **open** marke
 
 ## Distribution: npm + jsDelivr
 
-- A module is an npm package carrying the keyword `cecile-module` and a manifest (`cecile.json`): kind, category, entry file, Cécile API version.
+- A module is an npm package carrying the keyword `cecile-module` and a manifest in the `cecile` field of its `package.json` (the registry returns it with the version lookup, so resolving a module is one request): kind, category, entry file, Cécile API version.
 - Contributors just `npm publish`; npm versions are immutable, so `pkg@1.2.0` is always the same bytes.
 - Cécile fetches files from `https://cdn.jsdelivr.net/npm/<pkg>@<version>/<path>` (open CORS, global CDN), falling back to `unpkg.com` with the same URL shape.
 - Discovery: `registry.npmjs.org/-/v1/search?text=keywords:cecile-module`.
@@ -26,8 +47,8 @@ Let users publish and use modules that live outside this repo: an **open** marke
 Module kinds, in the order we support them:
 
 1. **abstractions**: JSON group definitions (same shape as `Patch.definitions`), built only from modules that already exist. Pure data, so safe by construction. This is the kind the first phases are built and tested with.
-2. **faust**: a `.dsp` source compiled in the browser to an AudioWorklet (phase 5).
-3. **worklet**: a hand-written `AudioWorkletProcessor` (phase 6). Same runtime path as Faust, but the processor code comes from the contributor, not from the Faust compiler.
+2. **worklet**: a hand-written `AudioWorkletProcessor` (phase 5).
+3. **faust**: a `.dsp` source compiled in the browser to an AudioWorklet (phase 6). Same runtime path as worklets, but the processor code comes from the Faust compiler.
 
 Main-thread JS modules (`{params, build}` like the built-in ones) are **never** loaded from the marketplace: they would run on the page origin. Audio-thread code (kinds 2 and 3) has no DOM, `fetch`, storage or dynamic `import()`, so the worst it can do is break audio or crash the tab, which is accepted as long as the culprit is identified.
 
@@ -74,21 +95,12 @@ A browsable page for discovering and installing modules. Comes **before** Faust 
 - "Use" inserts `#import <id> as <alias>` into `ConsoleInput` (like the docs' "Try it" button) instead of having a separate install path, so the language stays the one way modules get into a patch.
 - Lists the modules the current patch already imports, with their aliases.
 
-## Phase 5: Faust modules
-
-- Faust (GRAME, functional DSP language) compiles to WASM; `@grame/faustwasm` ships the compiler itself as WASM, so `.dsp` source is compiled in the browser into an AudioWorklet. A Faust program has no I/O at all, so it is safe to run uncurated.
-- Lazy-load the compiler (several MB) on the first Faust import; cache compiled output per `pkg@version`.
-- One generic host `CustomAudioNode` wraps any compiled Faust node: Faust UI items (`hslider`, `nentry`, `checkbox`, ...) become `ParamData` (name, default, min, max), the number of audio inputs/outputs becomes `input`/`output` params (`i1..`/`o1..` when there's more than one).
-- To check with a prototype: whether faustwasm exposes UI items as `AudioParam`s the reconciler can write and connect into, and how to support the `input`+`number` (knob that can also be patched) pattern given Faust controls are control-rate. The worklet `defaultValue` rule (see the clip processor) applies if we feed params through `ConstantSourceNode`s.
-- Contributors write and test in the Faust IDE (faustide.grame.fr), then publish the `.dsp` + `cecile.json` to npm.
-- Faust must be compiled by us: precompiled Faust output would be indistinguishable from a custom worklet (phase 6).
-
-## Phase 6: custom worklet modules
+## Phase 5: custom worklet modules
 
 Contributors ship their own processor code, for DSP that Faust expresses badly (custom messaging, complex state, ...).
 
-- The package contains one ES module registering a processor that extends the SDK's `DisposableProcessor` (relative static `import`s resolve against the jsDelivr URL), plus a `cecile.json` declaring params (`ParamData`), number of inputs/outputs and the processor name.
-- Reuses the generic host node from phase 5, fed by the manifest instead of Faust UI items. Contributors never write main-thread code.
+- The package contains one self-contained ES module calling `registerProcessor`, plus the manifest declaring params (`ParamData`; signal inlets/outlets give the inputs/outputs) and the processor name.
+- One generic host node (`WorkletModuleNode`) builds every worklet module from its manifest. Contributors never write main-thread code.
 - Accepted risks: hanging the audio thread, exhausting memory, tampering with the `AudioWorkletGlobalScope` shared by all processors of a context. Mitigations: load built-in processors before any third-party one, and treat every port message from a third-party processor as untrusted.
 - **Blame**, the condition for accepting those risks:
   - *Exceptions*: an uncaught error in `process()` fires `processorerror` on that `AudioWorkletNode`, so the module is known exactly. Show the error on the node and in the console output; the node goes silent, the rest of the patch keeps playing.
@@ -96,3 +108,13 @@ Contributors ship their own processor code, for DSP that Faust expresses badly (
   - *Tab crashes* (e.g. out of memory): before building custom worklets, write a breadcrumb to localStorage listing the active ones, cleared once the patch is running stably. On the next start, if a breadcrumb is left, name those modules and offer to open the patch with them as placeholders.
   - *Tampering* with other processors can't be attributed: accepted.
 - The libraries page labels these modules "custom code", distinct from abstractions and Faust.
+
+## Phase 6: Faust modules
+
+- Faust (GRAME, functional DSP language) compiles to WASM; `@grame/faustwasm` ships the compiler itself as WASM, so `.dsp` source is compiled in the browser into an AudioWorklet. A Faust program has no I/O at all, so it is safe to run uncurated.
+- Lazy-load the compiler (several MB) on the first Faust import; cache compiled output per `pkg@version`.
+- One generic host `CustomAudioNode` wraps any compiled Faust node: Faust UI items (`hslider`, `nentry`, `checkbox`, ...) become `ParamData` (name, default, min, max), the number of audio inputs/outputs becomes `input`/`output` params (`i1..`/`o1..` when there's more than one).
+- To check with a prototype: whether faustwasm exposes UI items as `AudioParam`s the reconciler can write and connect into, and how to support the `input`+`number` (knob that can also be patched) pattern given Faust controls are control-rate. The worklet `defaultValue` rule (see the clip processor) applies if we feed params through `ConstantSourceNode`s.
+- Contributors write and test in the Faust IDE (faustide.grame.fr), then publish the `.dsp` + the `cecile` manifest to npm.
+- Faust must be compiled by us: precompiled Faust output would be indistinguishable from a custom worklet (phase 5).
+- The generic host node exists (`src/lib/modules/worklet.ts`, `WorkletModuleNode`): a Faust module would produce a manifest from its UI items and reuse it.
