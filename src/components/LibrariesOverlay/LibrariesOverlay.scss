@@ -1,0 +1,136 @@
+@use '../../style/colors' as *;
+
+// the frame is the docs overlay's (docs-overlay__*): these are its contents
+.libraries {
+  &__nav {
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.75);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+
+    &:hover, &.active {
+      color: white;
+    }
+
+    &.active {
+      text-decoration: underline;
+      text-underline-offset: 0.3em;
+    }
+  }
+
+  &__search {
+    width: 100%;
+    margin-bottom: 1em;
+    padding: 0.5em 0.75em;
+    font: inherit;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+  }
+
+  &__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li + li {
+      border-top: 1px solid #eee;
+    }
+  }
+
+  &__entry {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2em;
+    width: 100%;
+    padding: 0.6em 0.25em;
+
+    background: transparent;
+    border: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: #f7f7f7;
+    }
+  }
+
+  &__title span, &__description {
+    color: #777;
+  }
+
+  &__ratings {
+    display: flex;
+    gap: 1em;
+    font-size: 0.85em;
+    color: #777;
+
+    span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25em;
+    }
+  }
+
+  &__blocked {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    padding: 0.5em 0.25em;
+  }
+
+  &__problem {
+    color: #ce2727;
+  }
+
+  &__kind {
+    padding: 0.5em 0.75em;
+    background: #f0f6f8;
+    border-left: 3px solid $optimistic-blue;
+
+    &--code {
+      background: #fdf6ec;
+      border-left-color: #f80;
+    }
+  }
+
+  &__use {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75em;
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 0.5em;
+    }
+
+    input {
+      padding: 0.3em 0.5em;
+      font: inherit;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    span {
+      color: #777;
+    }
+  }
+
+  &__links {
+    display: flex;
+    gap: 1em;
+  }
+
+  &__readme {
+    margin-top: 2em;
+    padding-top: 1em;
+    border-top: 1px solid #e4e4e4;
+  }
+}

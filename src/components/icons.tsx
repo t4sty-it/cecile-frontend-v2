@@ -1,6 +1,6 @@
 import {
   ChevronDown, ChevronRight, CircleQuestionMark, FolderOpen, KeyboardMusic,
-  LayoutGrid, LucideIcon, LucideProps, Menu, Pencil, Save, Trash, X,
+  LayoutGrid, LucideIcon, LucideProps, Menu, Package, Pencil, Save, Star, Trash, X,
 } from 'lucide-react'
 
 // every icon in the app comes from here, so they share one size and stroke;
@@ -23,3 +23,5 @@ export const ExpandIcon = icon(ChevronRight)
 export const CollapseIcon = icon(ChevronDown)
 export const HelpIcon = icon(CircleQuestionMark)
 export const CloseIcon = icon(X)
+export const LibrariesIcon = icon(Package)
+export const StarIcon = icon(Star)

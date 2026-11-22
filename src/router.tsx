@@ -5,6 +5,7 @@ import SplashPage from './screens/splash/index.tsx';
 import GraphPage from './screens/graph/index.tsx';
 import { SelectionProvider } from './contexts/SelectionContext.tsx';
 import DocsOverlay from './components/DocsOverlay/DocsOverlay.tsx';
+import LibrariesOverlay from './components/LibrariesOverlay/LibrariesOverlay.tsx';
 
 export const router = createBrowserRouter([
   {
@@ -27,6 +28,10 @@ export const router = createBrowserRouter([
           {
             path: 'docs/:page?',
             element: <DocsOverlay/>
+          },
+          {
+            path: 'libraries',
+            element: <LibrariesOverlay/>
           }
         ]
       }

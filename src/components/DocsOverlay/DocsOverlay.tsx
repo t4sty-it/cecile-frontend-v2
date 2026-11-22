@@ -2,10 +2,14 @@ import { MouseEvent, useEffect, useRef } from "react"
 import { NavLink, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom"
 import { docs } from "@/lib/docs"
 import { CloseIcon } from "@/components/icons"
+import { Imports } from "@/lib/modules/registry"
 import './DocsOverlay.scss'
 
+// what the overlays rendered over the editor (docs, libraries) get from it
 export type DocsOutletContext = {
-  loadCommand: (command: string) => void
+  loadCommand: (command: string) => void,
+  // the modules the current patch imports, by alias
+  imports: Imports,
 }
 
 // Rendered over the graph page (as a child route) rather than as a page of

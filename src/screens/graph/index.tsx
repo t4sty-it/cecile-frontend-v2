@@ -14,12 +14,12 @@ import { fuzzyFind } from "@/utils/fuzzyFind";
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ancestry, isGroup, viewOf } from "@/lib/group";
 import { useSelectionStore } from "@/contexts/SelectionContext";
-import { Outlet } from "react-router-dom";
+import { Outlet, useNavigate } from "react-router-dom";
 import { useAudioGraph } from "@/hooks/useAudioGraph";
 import CommandPalette from "@/components/CommandPalette/CommandPalette";
 import { usePlacement } from "@/hooks/usePlacement";
 import AppMenu from "@/components/AppMenu/AppMenu";
-import { LoadIcon, MidiIcon, PaletteIcon, SaveIcon } from "@/components/icons";
+import { LibrariesIcon, LoadIcon, MidiIcon, PaletteIcon, SaveIcon } from "@/components/icons";
 import MidiLearnModal from "@/components/MidiLearnModal/MidiLearnModal";
 import SavePatchDialog from "@/components/PatchDialog/SavePatchDialog";
 import LoadPatchDialog from "@/components/PatchDialog/LoadPatchDialog";
@@ -45,6 +45,8 @@ export default function GraphPage() {
   const [patchDialog, setPatchDialog] = useState<'save' | 'load' | null>(null)
   const [patchName, setPatchName] = useState('')
   const placement = usePlacement(graph.moveNode, graph.commit, graph.revert)
+  const routerNavigate = useNavigate()
+  const openLibraries = () => routerNavigate('/graph/libraries')
 
   const selection = useSelectionStore()
   const [currentParentId, setCurrentParentId] = useState<string | undefined>()
@@ -138,6 +140,7 @@ export default function GraphPage() {
     [['p'], () => setPaletteOpen(true)],
     [['s'], () => setPatchDialog('save')],
     [['o'], () => setPatchDialog('load')],
+    [['l'], openLibraries],
     [['g'], groupSelection],
     [['Shift', 'g'], ungroupSelection],
     [['a'], selectAll],
@@ -166,7 +169,8 @@ export default function GraphPage() {
   }, [initialized, audioGraph, graph.nodes, graph.params, graph.edges, registryVersion])
 
   const docsContext: DocsOutletContext = {
-    loadCommand: cmd => inputRef.current?.load(cmd)
+    loadCommand: cmd => inputRef.current?.load(cmd),
+    imports: graph.modules,
   }
 
   const onCommand = (cmd: string) => {
@@ -240,6 +244,7 @@ export default function GraphPage() {
         { label: 'Save patch', icon: <SaveIcon size={20} />, shortcut: 'S', onSelect: () => setPatchDialog('save') },
         { label: 'Load patch', icon: <LoadIcon size={20} />, shortcut: 'O', onSelect: () => setPatchDialog('load') },
         { label: 'MIDI learn', icon: <MidiIcon size={20} />, shortcut: 'M', onSelect: () => midiLearn.start(onMidiLearned) },
+        { label: 'Libraries', icon: <LibrariesIcon size={20} />, shortcut: 'L', onSelect: openLibraries },
       ]}/>
 
       {midiLearn.learning && <MidiLearnModal cancel={midiLearn.cancel}/>}
