@@ -2,12 +2,13 @@ import { isNode, Node } from "@/data/Node"
 import { isParam, Param } from "@/data/Param"
 import { GraphData } from "@/lib/group"
 import { Definitions } from "@/lib/lang"
+import { Imports } from "@/lib/modules/registry"
 
-// everything that makes up a patch: the graph plus the group templates
-// defined from the console
-export type Patch = GraphData & { definitions: Definitions }
+// everything that makes up a patch: the graph, the group templates defined
+// from the console and the external modules it imports
+export type Patch = GraphData & { definitions: Definitions, modules: Imports }
 
-export const emptyPatch: Patch = { nodes: [], params: [], edges: [], definitions: {} }
+export const emptyPatch: Patch = { nodes: [], params: [], edges: [], definitions: {}, modules: {} }
 
 // File values can't be serialized, so file params are saved empty
 type SavedParam = Omit<Param, 'value'> & { value?: number | string }
@@ -60,5 +61,7 @@ export const fromSaved = (data: unknown): Patch => {
     params,
     edges: edges.map(e => ({ src: param(e?.src), dst: param(e?.dst) })),
     definitions,
+    // not saved yet
+    modules: {},
   }
 }

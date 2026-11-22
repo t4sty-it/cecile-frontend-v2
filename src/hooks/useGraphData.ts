@@ -7,6 +7,11 @@ import { useEffect, useState } from "react";
 import { nodes as builtinNodes } from '@/lib/commands/node/nodes'
 import { buildNode } from "@/lib/commands/node";
 import { Node as NodeType } from "@/lib/commands/node/node";
+import { meta } from "@/lib/commands/meta/meta";
+import { parse } from "@/lib/lang/parser";
+import { registry } from "@/lib/modules/registry";
+import { applyImports, checkDefinitions, definedNamesOf, importsOf, isSatisfied } from "@/lib/modules/imports";
+import { useLatest } from "./useLatest";
 import { descendantIds, GraphData, GROUP_NODE_NAME, groupNodes, PortBuilder, ungroupNode, viewOf } from "@/lib/group";
 import { useHistory } from "@/lib/history/useHistory";
 import { emptyPatch, Patch, toSaved } from "@/lib/patch";
@@ -17,16 +22,19 @@ const newId = () => '' + Math.random()
 // everything undo/redo restores, kept in one value so an action is one step
 type Snapshot = Patch
 
-export function useGraphData() {
+// the node types the patch can use: the built-ins (imported worklet modules
+// can't make nodes yet)
+const nodeTypes: Record<string, NodeType> = builtinNodes
 
-  // the node types the patch can use: for now, the built-ins
-  const nodeTypes: Record<string, NodeType> = builtinNodes
+export function useGraphData() {
 
   // `push` changes the graph without recording it, `commit` records it as an
   // undo step: gestures (drags, placement) push on every move and commit at the end
   const [snapshot, push, commit, navigate] = useHistory(emptyPatch)
   // definitions are group templates defined from the console, global to the patch
-  const { nodes, params, edges, definitions } = snapshot
+  const { nodes, params, edges, definitions, modules } = snapshot
+  // execCommand reads it after awaiting the imports, which may take a while
+  const snapshotRef = useLatest(snapshot)
   const [error, setError] = useState<string | null>(null)
 
   const change = (f: (s: Snapshot) => Snapshot) => {
@@ -164,14 +172,42 @@ export function useGraphData() {
     }))
   }
 
-  // `position` is where new nodes go, i.e. the mouse when the command was submitted
-  const execCommand = (cmd: string, position: Point, parentId?: string): boolean => {
+  // `position` is where new nodes go, i.e. the mouse when the command was
+  // submitted. Async because of `#import`: imports are hoisted, their modules
+  // are fetched before the program runs.
+  const execCommand = async (cmd: string, position: Point, parentId?: string): Promise<boolean> => {
+    try {
+      const lines = parse(cmd) as unknown[]
+      const specs = importsOf(lines)
+      const pending = specs.filter(spec => !isSatisfied(spec, snapshotRef.current.modules))
+      const loaded = await Promise.all(pending.map(spec => registry.load(spec.package, spec.version)))
 
+      run(cmd, lines, specs.map(spec => ({ spec, module: loaded[pending.indexOf(spec)] })), position, parentId)
+      setError(null)
+      return true
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+      return false
+    }
+  }
+
+  const run = (
+    cmd: string,
+    lines: unknown[],
+    imported: Parameters<typeof applyImports>[1],
+    position: Point,
+    parentId: string | undefined,
+  ) => {
+    const { nodes, params, edges, definitions, modules } = snapshotRef.current
+    const state = applyImports({ imports: modules, definitions }, imported, Object.keys(builtinNodes))
+    checkDefinitions(definedNamesOf(lines), state.imports)
+
+    const types = nodeTypes
     const nodeBuilders = Object.fromEntries(
-      Object.keys(nodeTypes)
+      Object.keys(types)
         .map(name => [
           name,
-          () => buildNode(name, { nodeOverrides: { name, position, parentId } }, nodeTypes),
+          () => buildNode(name, { nodeOverrides: { name, position, parentId } }, types),
         ])
     )
 
@@ -193,28 +229,23 @@ export function useGraphData() {
       parentId,
     })
 
-    try {
-      const { diff, definitions: newDefinitions } = execProgram(
-        cmd, levelGraph, nodeBuilders, position,
-        {}, // TODO pass the actual metaCommands
-        { definitions, buildGroup },
-      )
-      const [newNodes, newParams, newEdges] = valuesOf(union(srcGraph, diff))
-      change(() => ({
-        nodes: newNodes,
-        params: newParams,
-        edges: newEdges.map(e => ({
-          src: newParams.find(p => p.id == e.src)!,
-          dst: newParams.find(p => p.id == e.dst)!
-        })),
-        definitions: newDefinitions,
-      }))
-      setError(null)
-      return true
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-      return false
-    }
+    const { diff, definitions: newDefinitions } = execProgram(
+      cmd, levelGraph, nodeBuilders, position,
+      // imports were handled before running
+      { ...meta, import: () => {} },
+      { definitions: state.definitions, buildGroup },
+    )
+    const [newNodes, newParams, newEdges] = valuesOf(union(srcGraph, diff))
+    change(() => ({
+      nodes: newNodes,
+      params: newParams,
+      edges: newEdges.map(e => ({
+        src: newParams.find(p => p.id == e.src)!,
+        dst: newParams.find(p => p.id == e.dst)!
+      })),
+      definitions: newDefinitions,
+      modules: state.imports,
+    }))
   }
 
   const clearError = () => setError(null)
@@ -231,7 +262,7 @@ export function useGraphData() {
   const load = (patch: Patch) => change(() => patch)
 
   return {
-    nodes, params, edges, error, definitions, nodeTypes,
+    nodes, params, edges, error, definitions, modules, nodeTypes,
     toggleConnection, moveNode, moveNodes,
     addNode, removeNodes, updateParam, toggleOutputs, relabelNode,
     copy: (ids: string[]) => copyNodes({ nodes, params, edges }, ids),

@@ -37,6 +37,7 @@ const makePatch = (): Patch => {
     params,
     edges: [{ src: params[0], dst: params[3] }],
     definitions,
+    modules: {},
   }
 }
 
@@ -55,7 +56,7 @@ describe('patch', () => {
 
   test('file values are dropped', () => {
     const file = param('s.file', 's', { dataType: 'file', value: new File([], 'kick.wav') })
-    const patch: Patch = { nodes: [node('s')], params: [file], edges: [], definitions: {} }
+    const patch: Patch = { nodes: [node('s')], params: [file], edges: [], definitions: {}, modules: {} }
     expect(roundTrip(patch).params[0].value).toBeUndefined()
   })
 

@@ -13,7 +13,9 @@ interface ConsoleInputProps {
   hints?: string[],
   error?: string | null,
   onInput?: (input: string) => void,
-  onCommand?: (cmd: string) => boolean | void,
+  // false keeps the command out of the history; a promise (e.g. a command
+  // fetching modules) keeps the input read-only until it settles
+  onCommand?: (cmd: string) => boolean | void | Promise<boolean | void>,
 }
 
 
@@ -32,6 +34,7 @@ const ConsoleInput = forwardRef<ConsoleInputHandle, ConsoleInputProps>(function(
   const [hintSelected, setHintSelected] = useState(-1)
 
   const [focused, setFocused] = useState<boolean>(false)
+  const [pending, setPending] = useState(false)
 
   // command history: entries are immutable, adjacent duplicates are compressed
   const [history, setHistory] = useState<string[]>([])
@@ -48,8 +51,19 @@ const ConsoleInput = forwardRef<ConsoleInputHandle, ConsoleInputProps>(function(
     },
   }), [onInput])
 
-  const submit = () => {
-    const success = onCommand ? onCommand(command) : true
+  const submit = async () => {
+    if (pending) return
+    const result = onCommand ? onCommand(command) : true
+    let success: boolean | void
+    if (result instanceof Promise) {
+      setPending(true)
+      try {
+        success = await result
+      } finally {
+        setPending(false)
+      }
+    }
+    else success = result
     if (success !== false && command.length > 0) {
       setHistory(h => h.at(-1) === command ? h : [...h, command])
     }
@@ -138,7 +152,8 @@ const ConsoleInput = forwardRef<ConsoleInputHandle, ConsoleInputProps>(function(
 
   const className = cssClasses(
     'console-input',
-    focused && 'console-input--focused'
+    focused && 'console-input--focused',
+    pending && 'console-input--pending',
   )
   return (
     <form
@@ -151,6 +166,7 @@ const ConsoleInput = forwardRef<ConsoleInputHandle, ConsoleInputProps>(function(
         name="command"
         rows={command.split('\n').length}
         spellCheck={false}
+        readOnly={pending}
         value={command}
         onInput={e => {
           const value = (e.target as HTMLTextAreaElement).value

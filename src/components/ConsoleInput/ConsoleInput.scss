@@ -15,6 +15,14 @@
     }
   }
 
+  // waiting for a command, e.g. one fetching modules
+  &--pending {
+    textarea {
+      opacity: 0.5;
+      cursor: progress;
+    }
+  }
+
   &__hints {
     position: absolute;
     bottom: 100%;
