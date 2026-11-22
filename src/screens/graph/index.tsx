@@ -8,11 +8,8 @@ import { useGraphData } from "@/hooks/useGraphData";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useMidiLearn } from "@/hooks/useMidiLearn";
 import { useMousePositionRef } from "@/hooks/useMousePosition";
-import { commands } from "@/lib/commands";
 import { buildNode } from "@/lib/commands/node";
-import { nodes } from "@/lib/commands/node/nodes";
 import { MidiLearnResult } from "@/lib/midi/learn";
-import { project } from "@/lib/record";
 import { fuzzyFind } from "@/utils/fuzzyFind";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ancestry, isGroup, viewOf } from "@/lib/group";
@@ -33,10 +30,10 @@ import './graph-page.scss'
 
 export default function GraphPage() {
 
-  const [audioGraph, initialized] = useAudioGraph(project(nodes, n => n.build))
+  const graph = useGraphData()
+  const [audioGraph, initialized] = useAudioGraph(name => graph.nodeTypes[name]?.build)
   const inputRef = useRef<ConsoleInputHandle>(null)
 
-  const graph = useGraphData()
   const mousePositionRef = useMousePositionRef()
   const midiLearn = useMidiLearn()
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -112,7 +109,7 @@ export default function GraphPage() {
   const onPaletteSelect =(nodeType: string) => {
     const [node, params] = buildNode(nodeType, {
       nodeOverrides: { name: nodeType, position: mousePositionRef.current, parentId: currentParentId }
-    })
+    }, graph.nodeTypes)
     // one undo step from creation to drop; cancelling the placement reverts it
     graph.addNode(node, params, { draft: true })
     setPaletteOpen(false)
@@ -178,7 +175,7 @@ export default function GraphPage() {
       const head = input.length > tail.length
         ? input.slice(0, input.length - tail.length)
         : ''
-      const availableCommands = () => [...Object.keys(graph.definitions), ...commands]
+      const availableCommands = () => [...Object.keys(graph.definitions), ...Object.keys(graph.nodeTypes)]
       if (tail.length > 0)
         setHints(fuzzyFind(tail, availableCommands()).map(r => head + r))
       else setHints([])
@@ -244,7 +241,7 @@ export default function GraphPage() {
       />
 
       {paletteOpen &&
-        <CommandPalette onSelect={onPaletteSelect} onClose={() => setPaletteOpen(false)}/>
+        <CommandPalette types={graph.nodeTypes} onSelect={onPaletteSelect} onClose={() => setPaletteOpen(false)}/>
       }
 
       {patchDialog == 'save' &&

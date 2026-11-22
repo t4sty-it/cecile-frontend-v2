@@ -4,8 +4,9 @@ import { add, Point } from "@/data/Point";
 import { graphOf, union, valuesOf } from "@/lib/graph";
 import { execProgram } from "@/lib/lang";
 import { useEffect, useState } from "react";
-import { nodes as nodeConstructors } from '@/lib/commands/node/nodes'
+import { nodes as builtinNodes } from '@/lib/commands/node/nodes'
 import { buildNode } from "@/lib/commands/node";
+import { Node as NodeType } from "@/lib/commands/node/node";
 import { descendantIds, GraphData, GROUP_NODE_NAME, groupNodes, PortBuilder, ungroupNode, viewOf } from "@/lib/group";
 import { useHistory } from "@/lib/history/useHistory";
 import { emptyPatch, Patch, toSaved } from "@/lib/patch";
@@ -17,6 +18,9 @@ const newId = () => '' + Math.random()
 type Snapshot = Patch
 
 export function useGraphData() {
+
+  // the node types the patch can use: for now, the built-ins
+  const nodeTypes: Record<string, NodeType> = builtinNodes
 
   // `push` changes the graph without recording it, `commit` records it as an
   // undo step: gestures (drags, placement) push on every move and commit at the end
@@ -164,10 +168,10 @@ export function useGraphData() {
   const execCommand = (cmd: string, position: Point, parentId?: string): boolean => {
 
     const nodeBuilders = Object.fromEntries(
-      Object.keys(nodeConstructors)
+      Object.keys(nodeTypes)
         .map(name => [
           name,
-          () => buildNode(name, { nodeOverrides: { name, position, parentId } }),
+          () => buildNode(name, { nodeOverrides: { name, position, parentId } }, nodeTypes),
         ])
     )
 
@@ -227,7 +231,7 @@ export function useGraphData() {
   const load = (patch: Patch) => change(() => patch)
 
   return {
-    nodes, params, edges, error, definitions,
+    nodes, params, edges, error, definitions, nodeTypes,
     toggleConnection, moveNode, moveNodes,
     addNode, removeNodes, updateParam, toggleOutputs, relabelNode,
     copy: (ids: string[]) => copyNodes({ nodes, params, edges }, ids),

@@ -3,6 +3,7 @@ import { Param } from "@/data/Param";
 import { Point } from "@/data/Point";
 
 import { nodes } from "./nodes";
+import { Node as NodeType } from "./node";
 
 
 type NodeBuilder = (
@@ -10,14 +11,18 @@ type NodeBuilder = (
   args: {
   nodeOverrides: Partial<Node> & { name: string, position: Point}
   paramOverrides?: Record<string, string>
-}) => [Node, Param[]]
+},
+  // the node types to pick from: the built-ins, plus a patch's imported modules
+  types?: Record<string, NodeType>,
+) => [Node, Param[]]
 
 export const buildNode: NodeBuilder = (
   nodeType,
   {
     nodeOverrides,
     paramOverrides = {}
-  }
+  },
+  types = nodes,
 ) => {
   const node = {
     id: nodeOverrides.id ?? '' + Math.random(),
@@ -26,13 +31,15 @@ export const buildNode: NodeBuilder = (
     parentId: nodeOverrides.parentId,
   }
 
-  const params = buildParams(node, nodeType, paramOverrides)
+  const type = types[nodeType]
+  if (type == null) throw new Error(`Unknown module type: ${nodeType}`)
+  const params = buildParams(node, type, paramOverrides)
 
   return [node, params]
 }
 
-const buildParams: (node: Node, nodeType: string, overrides: Record<string, string>) => Param[]
-= (node, nodeType, overrides) => nodes[nodeType].params().map(paramData => ({
+const buildParams: (node: Node, type: NodeType, overrides: Record<string, string>) => Param[]
+= (node, type, overrides) => type.params().map(paramData => ({
   id: Math.random() + '',
   parentId: node.id,
   ...paramData,

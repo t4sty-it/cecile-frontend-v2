@@ -1,19 +1,24 @@
 import { AudioGraph, NodeBuilderFunc } from "@/lib/audio_graph/AudioGraph"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
-export function useAudioGraph(nodeBuilders: Record<string, NodeBuilderFunc>) {
+// `resolve` may change between renders: the audio graph always uses the latest
+export function useAudioGraph(resolve: (name: string) => NodeBuilderFunc | undefined) {
 
-  const audioGraph = useRef(new AudioGraph(
-    nodeBuilders
-  ))
-  
+  const audioGraph = useRef(new AudioGraph())
+
+  // before the effects that reconcile
+  useLayoutEffect(() => {
+    audioGraph.current.resolve = resolve
+  })
+
   const [initialized, setInitialized] = useState(false)
-  const initAudioGraph = () => {
-    audioGraph.current.init()
-    setInitialized(true)
-  }
 
   useEffect(() => {
+    // also resumes a context reset() made without a user gesture
+    const initAudioGraph = () => {
+      audioGraph.current.init()
+      setInitialized(true)
+    }
     window.addEventListener('click', initAudioGraph)
     return () => window.removeEventListener('click', initAudioGraph)
   }, [])
