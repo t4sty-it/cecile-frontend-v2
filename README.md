@@ -131,6 +131,7 @@ be asked for permission the first time.
 |-----|--------|
 | <kbd>Space</kbd> | Focus the command console |
 | <kbd>m</kbd> | Start MIDI learn |
+| <kbd>l</kbd> | Open the Libraries page (modules published by others) |
 | <kbd>p</kbd> | Open the command palette |
 | <kbd>s</kbd> / <kbd>o</kbd> | Save the patch / load a patch (in the browser or as a `.json` file) |
 | <kbd>g</kbd> / <kbd>Shift</kbd>+<kbd>g</kbd> | Group the selection / ungroup the selected groups |
@@ -142,7 +143,7 @@ be asked for permission the first time.
 | <kbd>Shift</kbd>+<kbd>Enter</kbd> | New line in the console |
 | <kbd>↑</kbd> / <kbd>↓</kbd> | Browse the command history (from the first / last line) |
 
-The palette, save, load and MIDI learn are also in the menu at the top right. See
+The palette, save, load, MIDI learn and Libraries are also in the menu at the top right. See
 [Shortcuts](docs/shortcuts.md) for the full list, including mouse gestures.
 
 ## Development
@@ -199,6 +200,10 @@ Each module lives in `src/lib/commands/node/nodes/` and exports a `Node` with tw
 audio node that implements it. Register the module in `nodes/index.ts` and it will appear in
 the console's autocomplete. Look at `gain.ts` for a minimal example, or `clip/` for one that
 uses an `AudioWorklet`. Remember to document it in [`docs/modules.md`](docs/modules.md).
+
+Modules don't have to be part of this repository: anyone can publish one on npm, and patches
+use it with [`#import`](docs/language.md#importing-modules). See
+[Publishing a module](docs/publishing.md).
 
 ### Documentation
 

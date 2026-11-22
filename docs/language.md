@@ -476,18 +476,62 @@ instead of changing the patch. Arguments are separated by spaces:
 #name arg1 arg2
 ```
 
-The only meta command currently defined is:
+The meta commands are:
 
 | Command        | Effect |
 |----------------|--------|
+| `#import <package>[@<version>] [as <alias>]` | Adds a module published by someone else to the patch, see [Importing modules](#importing-modules). |
 | `#log args...` | Prints its arguments to the browser's developer console. |
 
 Meta commands can be mixed with other lines in a
-[multi-line command](#multi-line-commands).
-
-Note: the meta command registry is not yet wired into the console bar, so at
-the moment any meta command (including `#log`) only prints
+[multi-line command](#multi-line-commands). An unknown meta command prints
 `command not found` to the developer console and leaves the patch unchanged.
+
+### Importing modules
+
+Modules don't all ship with Cécile: anyone can publish one on npm (see
+[Publishing a module](publishing.md)), and the **Libraries** page (menu, or
+<kbd>l</kbd>) lists them. `#import` adds one to the patch under a short name,
+its **alias**, which you then use like any module name:
+
+```
+#import @alice/wavefolder as wf
+osc > wf > out
+```
+
+- The package is written exactly as on npm, scoped (`@alice/wavefolder`) or
+  not (`wavefolder`).
+- Without `as`, the alias is the last part of the package name
+  (`wavefolder`). It must be a valid module name: letters, digits, `_` and
+  `-`, not starting with a digit.
+- `@<version>` picks an exact version (`@alice/wavefolder@1.2.0`) or a tag
+  (`@latest`). Without it, the latest version is used, and **pinned**: the
+  patch remembers the exact version, and so does every later `#import` of the
+  same package under the same alias.
+- Imports are **hoisted**: every `#import` of a multi-line command is fetched
+  before the command runs, so a module can be used on any line of it. If a
+  module can't be fetched, the command applies nothing.
+- An alias never hides anything: importing under the name of a built-in
+  module, of a [group definition](#groups) or of another package is an error,
+  and so is defining a group named like an imported module.
+- Selectors match imported modules by alias, like any other: `$wf`.
+
+There are two kinds of modules:
+
+- **Abstractions** are groups built from existing modules, like the ones you
+  [define](#defining-a-group) yourself; an imported abstraction becomes a group
+  definition. They're data, not code.
+- **Worklets** run their own audio processing code. It runs in the browser's
+  audio thread, which can't reach your patches or the network, but nobody
+  reviews it: a broken one can stop the audio or crash the tab. Cécile names
+  the culprit when that happens and offers to **block** it; blocked modules can
+  be re-enabled from the Libraries page.
+
+The patch records each imported module with a hash of its code, so loading the
+patch later fetches exactly the same code (cached after the first time, so it
+also works offline). A module that can't be loaded, or that is blocked, becomes
+a silent **placeholder** that keeps its params and wires, so nothing in the
+patch is lost.
 
 ## Help (`?`)
 

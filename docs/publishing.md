@@ -1,0 +1,139 @@
+# Publishing a module
+
+Anyone can make a module for Cécile without touching its code: a module is an npm package,
+and patches use it with [`#import`](language.md#importing-modules). Nobody reviews modules
+before they're listed: the [Libraries page](language.md#importing-modules) shows every package
+with the `cecile-module` keyword, ranked by downloads and GitHub stars.
+
+A module is one of two kinds:
+
+- an **abstraction**: a group made of existing modules, written in the Cécile language;
+- a **worklet**: your own audio processing code, an
+  [`AudioWorkletProcessor`](https://developer.mozilla.org/docs/Web/API/AudioWorkletProcessor).
+
+## The package
+
+Any npm package works, as long as its `package.json` has the `cecile-module` keyword and a
+`cecile` field describing the module:
+
+```json
+{
+  "name": "@alice/wavefolder",
+  "version": "1.0.0",
+  "description": "A wavefolder",
+  "keywords": ["cecile-module"],
+  "repository": "github:alice/wavefolder",
+  "cecile": {
+    "api": 1,
+    "kind": "worklet",
+    "main": "processor.js",
+    "processor": "wavefolder",
+    "category": "Processors",
+    "params": [
+      { "name": "input", "type": "input", "dataType": "signal" },
+      { "name": "fold", "type": "input", "dataType": "number", "value": 2, "min": 1, "max": 10 },
+      { "name": "output", "type": "output", "dataType": "signal" }
+    ]
+  }
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `api` | The version of this format: `1`. |
+| `kind` | `"abstraction"` or `"worklet"`. |
+| `main` | The file with the module, relative to the package root. |
+| `processor` | Worklets only: the name your file passes to `registerProcessor`. |
+| `category` | Worklets only: where it's listed in the command palette: `Sources`, `Processors` (default), `Control`, `MIDI` or `Output`. |
+| `params` | Worklets only: its inlets, outlets and knobs, see [Params](#params). |
+
+The package's `README.md` is shown on the Libraries page, and a `repository` on GitHub
+gets the module its star count. Then:
+
+```
+npm publish --access public
+```
+
+npm versions can't change once published, which is what lets a patch pin the exact version it
+was made with. To try a version before releasing it, publish it under a tag
+(`npm publish --tag next`) and import it with `#import @alice/wavefolder@next`.
+
+## Abstractions
+
+`main` is a Cécile program: the body of a group, as you would write it between the
+parentheses of a [group definition](language.md#defining-a-group). It can use every built-in
+module, `inlet`s and `outlet`s for its pins, and its own local definitions:
+
+```
+lfo := ( oscillator @frequency=0.2 > gain @gain=200 > outlet )
+oscillator:vco > filter > outlet
+lfo > frequency{ $oscillator:vco
+```
+
+`#import` and other meta commands aren't allowed in a module (so an abstraction can't use
+another published module yet), nor is `?`.
+
+## Worklets
+
+`main` is a single, self-contained JavaScript module that runs in the browser's audio thread.
+Bundle it into one file if it has dependencies: it's loaded from a `blob:` URL, so relative
+`import`s can't be resolved. Write a processor as usual and register it under the
+`processor` name of the manifest:
+
+```js
+class Wavefolder extends AudioWorkletProcessor {
+  process(inputs, outputs, parameters) {
+    const input = inputs[0]
+    const output = outputs[0]
+    const fold = parameters.fold
+    for (let ch = 0; ch < output.length; ch++) {
+      for (let i = 0; i < output[ch].length; i++) {
+        const x = (input[ch]?.[i] ?? 0) * (fold.length > 1 ? fold[i] : fold[0])
+        output[ch][i] = Math.sin(x)
+      }
+    }
+    return true
+  }
+}
+
+registerProcessor('wavefolder', Wavefolder)
+```
+
+Cécile adds a few things to your class, so you don't have to:
+
+- **Number params** become `AudioParam`s of the processor, under their names, at audio rate
+  (`parameters.fold`). Don't declare `parameterDescriptors`: Cécile declares them from the
+  manifest. A number param's value is the knob value plus whatever is patched into it.
+- **String params** reach the processor through an `onParam(name, value)` method, if your class
+  has one, once when it starts and on every change.
+- **Signal inlets and outlets** are the processor's inputs and outputs, in the order of the
+  manifest.
+- When the node is deleted, `process` stops being called. Return `true` from `process` to keep
+  running until then.
+- The name you pass to `registerProcessor` is prefixed with your package and version, so it
+  can't clash with other modules, or with other versions of yours.
+
+### Params
+
+Each entry of `params` is one row of the module:
+
+| `type` | `dataType` | What it is |
+|--------|------------|------------|
+| `input` | `signal` | An inlet. |
+| `output` | `signal` | An outlet. |
+| `input` | `number` | A knob that can also be patched. |
+| `param` | `number` | A knob that can't be patched. |
+| `param` | `string` | A text field, or a dropdown with `options`: `[{ "value": "sin", "label": "Sine" }]`. |
+
+Numbers take an optional `value` (the default, else 0), `min` and `max`. Name the main inlet
+`input` and the main outlet `output`: connectors use those names when no inlet or outlet is
+given. Names follow the language's rules: letters, digits, `_` and `-`, not starting with a
+digit.
+
+### What your code can and can't do
+
+The audio thread has no access to the page, the network or storage: a worklet can only
+process audio. It can still break things: an error thrown in `process` silences the module,
+an endless loop stops all audio, and allocating too much memory crashes the tab. Cécile
+notices each of these, tells the user which module did it, and offers to **block** it. Test
+your module with a few instances, and on the edge values of its params, before publishing.

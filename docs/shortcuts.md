@@ -4,7 +4,7 @@ Keyboard shortcuts work anywhere on the canvas. While the console is focused, ty
 the console instead, so the editor shortcuts below don't fire (there, <kbd>Ctrl</kbd> + <kbd>z</kbd>
 undoes your typing, not the patch).
 
-The command palette, save, load and MIDI learn are also in the menu at the top right of the
+The command palette, save, load, MIDI learn and the Libraries page are also in the menu at the top right of the
 editor, which lists their keys.
 
 ## Editor
@@ -15,6 +15,7 @@ editor, which lists their keys.
 | <kbd>p</kbd> | Open the command palette, to place a module from a list. |
 | <kbd>s</kbd> | Save the patch in this browser, or export it as a `.json` file. Audio files picked in `sample` modules aren't saved. |
 | <kbd>o</kbd> | Load a patch saved in this browser, or import a `.json` file. Loading can be undone. |
+| <kbd>l</kbd> | Open the Libraries page: browse the modules published by others, see what the patch [imports](language.md#importing-modules), re-enable blocked modules. |
 | <kbd>m</kbd> | Start [MIDI learn](../README.md#midi-learn): touch a control on your MIDI device and the matching module is placed under the cursor. |
 | <kbd>g</kbd> | Collapse the selected nodes into a [group](language.md#groups). |
 | <kbd>Shift</kbd> + <kbd>g</kbd> | Ungroup the selected groups, putting their contents back in place. |

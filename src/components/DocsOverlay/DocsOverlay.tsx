@@ -68,6 +68,7 @@ export default function DocsOverlay() {
           <NavLink to="/graph/docs/language">Language</NavLink>
           <NavLink to="/graph/docs/modules">Modules</NavLink>
           <NavLink to="/graph/docs/shortcuts">Shortcuts</NavLink>
+          <NavLink to="/graph/docs/publishing">Publishing</NavLink>
           <button className="docs-overlay__close" title="Close (Esc)" onClick={close}><CloseIcon /></button>
         </nav>
 
