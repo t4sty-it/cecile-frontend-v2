@@ -26,17 +26,22 @@ import LoadPatchDialog from "@/components/PatchDialog/LoadPatchDialog";
 import { Patch } from "@/lib/patch";
 import { Clip } from "@/lib/clipboard";
 import { loadImports, registry } from "@/lib/modules/registry";
+import { reportModuleError } from "@/lib/modules/blame";
 import { notify } from "@/lib/modules/notices";
+import { useModuleBlame } from "@/hooks/useModuleBlame";
 import Notices from "@/components/Notices/Notices";
 
 import './graph-page.scss'
 
 export default function GraphPage() {
 
-  const graph = useGraphData()
+  const graph = useGraphData({ onModuleError: reportModuleError })
   // module node types appear as modules load: placeholders until then
   const registryVersion = useSyncExternalStore(registry.subscribe, () => registry.version)
   const [audioGraph, initialized] = useAudioGraph(name => graph.nodeTypes[name]?.build)
+  // bumped when the audio graph starts over, to rebuild it
+  const [audioResets, setAudioResets] = useState(0)
+  const { afterReconcile } = useModuleBlame(audioGraph, graph.modules, () => setAudioResets(n => n + 1))
   const inputRef = useRef<ConsoleInputHandle>(null)
 
   const mousePositionRef = useMousePositionRef()
@@ -165,8 +170,9 @@ export default function GraphPage() {
         graph.params,
         graph.edges,
       ))
+      afterReconcile()
     }
-  }, [initialized, audioGraph, graph.nodes, graph.params, graph.edges, registryVersion])
+  }, [initialized, audioGraph, graph.nodes, graph.params, graph.edges, registryVersion, audioResets, afterReconcile])
 
   const docsContext: DocsOutletContext = {
     loadCommand: cmd => inputRef.current?.load(cmd),

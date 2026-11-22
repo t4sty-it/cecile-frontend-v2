@@ -3,14 +3,15 @@ import { Param } from "@/data/Param";
 import { add, Point } from "@/data/Point";
 import { graphOf, union, valuesOf } from "@/lib/graph";
 import { execProgram } from "@/lib/lang";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { nodes as builtinNodes } from '@/lib/commands/node/nodes'
 import { buildNode } from "@/lib/commands/node";
 import { Node as NodeType } from "@/lib/commands/node/node";
 import { meta } from "@/lib/commands/meta/meta";
 import { parse } from "@/lib/lang/parser";
-import { registry } from "@/lib/modules/registry";
+import { Imports, registry } from "@/lib/modules/registry";
 import { applyImports, checkDefinitions, definedNamesOf, importsOf, isSatisfied } from "@/lib/modules/imports";
+import { ModuleErrorHandler, moduleNodeTypes } from "@/lib/modules/nodeTypes";
 import { useLatest } from "./useLatest";
 import { descendantIds, GraphData, GROUP_NODE_NAME, groupNodes, PortBuilder, ungroupNode, viewOf } from "@/lib/group";
 import { useHistory } from "@/lib/history/useHistory";
@@ -22,11 +23,11 @@ const newId = () => '' + Math.random()
 // everything undo/redo restores, kept in one value so an action is one step
 type Snapshot = Patch
 
-// the node types the patch can use: the built-ins (imported worklet modules
-// can't make nodes yet)
-const nodeTypes: Record<string, NodeType> = builtinNodes
+// the built-in node types plus the worklet modules the patch imports
+const nodeTypesOf = (imports: Imports, onModuleError: ModuleErrorHandler): Record<string, NodeType> =>
+  ({ ...builtinNodes, ...moduleNodeTypes(imports, onModuleError) })
 
-export function useGraphData() {
+export function useGraphData({ onModuleError }: { onModuleError: ModuleErrorHandler }) {
 
   // `push` changes the graph without recording it, `commit` records it as an
   // undo step: gestures (drags, placement) push on every move and commit at the end
@@ -36,6 +37,9 @@ export function useGraphData() {
   // execCommand reads it after awaiting the imports, which may take a while
   const snapshotRef = useLatest(snapshot)
   const [error, setError] = useState<string | null>(null)
+  // node types change as modules load or get blocked
+  useSyncExternalStore(registry.subscribe, () => registry.version)
+  const nodeTypes = nodeTypesOf(modules, onModuleError)
 
   const change = (f: (s: Snapshot) => Snapshot) => {
     push(f)
@@ -202,7 +206,7 @@ export function useGraphData() {
     const state = applyImports({ imports: modules, definitions }, imported, Object.keys(builtinNodes))
     checkDefinitions(definedNamesOf(lines), state.imports)
 
-    const types = nodeTypes
+    const types = nodeTypesOf(state.imports, onModuleError)
     const nodeBuilders = Object.fromEntries(
       Object.keys(types)
         .map(name => [
