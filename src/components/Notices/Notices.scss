@@ -1,0 +1,30 @@
+.notices {
+  position: absolute;
+  top: 3.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  width: min(36rem, calc(100% - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: white;
+    border-left: 3px solid #ce2727;
+    box-shadow: 0 0 2em rgba(0, 0, 0, 0.2);
+
+    p {
+      flex: 1;
+      margin: 0;
+    }
+
+    button {
+      flex: none;
+    }
+  }
+}

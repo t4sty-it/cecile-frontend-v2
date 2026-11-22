@@ -10,7 +10,8 @@ export default function LoadPatchDialog({
   onLoad,
   onClose,
 }: {
-  onLoad: (patch: Patch, name: string) => void,
+  // may fetch the modules the patch imports first
+  onLoad: (patch: Patch, name: string) => void | Promise<void>,
   onClose: () => void,
 }) {
 
@@ -18,8 +19,8 @@ export default function LoadPatchDialog({
   const { error, attempt } = usePatchAttempt()
   const fileInput = useRef<HTMLInputElement>(null)
 
-  const load = (name: string) => attempt(() => {
-    onLoad(loadPatch(name), name)
+  const load = (name: string) => attempt(async () => {
+    await onLoad(loadPatch(name), name)
     onClose()
   })
 
@@ -29,7 +30,7 @@ export default function LoadPatchDialog({
   })
 
   const importFile = (file: File) => attempt(async () => {
-    onLoad(await readPatchFile(file), file.name.replace(/(\.cecile)?\.json$/, ''))
+    await onLoad(await readPatchFile(file), file.name.replace(/(\.cecile)?\.json$/, ''))
     onClose()
   })
 

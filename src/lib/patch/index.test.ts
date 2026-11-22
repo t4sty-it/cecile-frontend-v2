@@ -61,7 +61,7 @@ describe('patch', () => {
   })
 
   test('rejects unknown versions', () => {
-    expect(catchThrown(() => fromSaved({ ...toSaved(makePatch()), version: 2 }))).toBeInstanceOf(PatchError)
+    expect(catchThrown(() => fromSaved({ ...toSaved(makePatch()), version: 3 }))).toBeInstanceOf(PatchError)
     expect(catchThrown(() => fromSaved('nope'))).toBeInstanceOf(PatchError)
   })
 
@@ -71,5 +71,24 @@ describe('patch', () => {
     const missingNode = { ...saved, nodes: saved.nodes.filter(n => n.id != 'gain') }
     expect(catchThrown(() => fromSaved(missingParam))).toBeInstanceOf(PatchError)
     expect(catchThrown(() => fromSaved(missingNode))).toBeInstanceOf(PatchError)
+  })
+})
+
+describe('patch modules', () => {
+  const ref = { package: '@alice/wavefolder', version: '1.2.0', kind: 'worklet' as const, integrity: 'sha256-abc' }
+
+  test('survive a JSON round trip', () => {
+    const patch = { ...makePatch(), modules: { wf: ref } }
+    expect(roundTrip(patch).modules).toEqual({ wf: ref })
+  })
+
+  test('version 1 patches load without modules', () => {
+    const { modules: _, ...v1 } = { ...toSaved(makePatch()), version: 1 }
+    expect(fromSaved(v1).modules).toEqual({})
+  })
+
+  test('invalid module refs are rejected', () => {
+    const saved = { ...toSaved(makePatch()), modules: { wf: { ...ref, kind: 'native' } } }
+    expect(catchThrown(() => fromSaved(saved))).toBeInstanceOf(PatchError)
   })
 })

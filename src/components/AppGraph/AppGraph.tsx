@@ -28,6 +28,7 @@ export default function AppGraph({
   onEnterGroup,
   onToggleOutputs,
   onRelabelNode,
+  nodeProblem = () => undefined,
 }: {
   nodes: Node[],
   params: Param[],
@@ -40,6 +41,8 @@ export default function AppGraph({
   onEnterGroup: (nodeId: string) => void,
   onToggleOutputs: (nodeId: string) => void,
   onRelabelNode: (nodeId: string, label: string | undefined) => void,
+  // why a node can't run (e.g. its module failed to load), shown on the node
+  nodeProblem?: (node: Node) => string | undefined,
 }) {
 
   const graph = new Graph(nodes, params, edges)
@@ -165,6 +168,7 @@ export default function AppGraph({
             id={node.id}
             name={node.name}
             label={node.label}
+            problem={nodeProblem(node)}
             
             inputParams={graph.inputParams(node).map(param =>
               <AppParam

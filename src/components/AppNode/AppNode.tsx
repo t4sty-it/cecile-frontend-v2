@@ -13,6 +13,7 @@ export default function AppNode({
   id,
   name,
   label,
+  problem,
   inputParams,
   outputParams,
   outputsCollapsed = false,
@@ -27,6 +28,8 @@ export default function AppNode({
   id: string,
   name: string,
   label?: string,
+  // the node can't run, e.g. its module is missing: it's kept as a silent placeholder
+  problem?: string,
   inputParams?: ReactNode,
   outputParams?: ReactNode,
   outputsCollapsed?: boolean,
@@ -116,7 +119,7 @@ export default function AppNode({
 
   const {nodes} = useSelectionStore()
   const isSelected = nodes.includes(id)
-  const cx = cssClasses('app-node', isSelected && 'app-node--selected')
+  const cx = cssClasses('app-node', isSelected && 'app-node--selected', problem && 'app-node--problem')
 
   return (
     <div ref={ref} className={cx} style={style} onMouseDown={startDrag} onDoubleClick={onDoubleClick}>
@@ -168,6 +171,9 @@ export default function AppNode({
           <button className='app-node-action icon-button' title="Delete" onClick={onDelete}><DeleteIcon /></button>
         </div>
       </div>
+      {problem &&
+        <div className="app-node__problem" title={problem}>{problem}</div>
+      }
       <div className="app-node__params app-node__params--input">{inputParams}</div>
       <div className="app-node__params app-node__params--output">
         {onToggleOutputs &&

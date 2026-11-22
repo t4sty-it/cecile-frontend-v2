@@ -12,6 +12,27 @@
     outline: 2px solid #f80;
   }
 
+  // a placeholder for a module that can't run
+  &--problem {
+    background: #fdf3f3;
+    opacity: 0.8;
+  }
+
+  // below the node rather than in it: params must stay where data/Graph.ts
+  // expects them, or the wires would be off
+  &__problem {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    right: 0;
+    padding: 0.1rem 0.4rem;
+    font-size: 0.75em;
+    color: #ce2727;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
   &__header {
     padding-left: 0.5rem;
     padding-right: 0.5rem;

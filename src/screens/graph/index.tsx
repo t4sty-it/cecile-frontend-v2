@@ -11,7 +11,7 @@ import { useMousePositionRef } from "@/hooks/useMousePosition";
 import { buildNode } from "@/lib/commands/node";
 import { MidiLearnResult } from "@/lib/midi/learn";
 import { fuzzyFind } from "@/utils/fuzzyFind";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ancestry, isGroup, viewOf } from "@/lib/group";
 import { useSelectionStore } from "@/contexts/SelectionContext";
 import { Outlet } from "react-router-dom";
@@ -25,12 +25,17 @@ import SavePatchDialog from "@/components/PatchDialog/SavePatchDialog";
 import LoadPatchDialog from "@/components/PatchDialog/LoadPatchDialog";
 import { Patch } from "@/lib/patch";
 import { Clip } from "@/lib/clipboard";
+import { loadImports, registry } from "@/lib/modules/registry";
+import { notify } from "@/lib/modules/notices";
+import Notices from "@/components/Notices/Notices";
 
 import './graph-page.scss'
 
 export default function GraphPage() {
 
   const graph = useGraphData()
+  // module node types appear as modules load: placeholders until then
+  const registryVersion = useSyncExternalStore(registry.subscribe, () => registry.version)
   const [audioGraph, initialized] = useAudioGraph(name => graph.nodeTypes[name]?.build)
   const inputRef = useRef<ConsoleInputHandle>(null)
 
@@ -99,8 +104,11 @@ export default function GraphPage() {
   const undo = () => restore(graph.undo().nodes)
   const redo = () => restore(graph.redo().nodes)
 
-  // the selection and viewed group belong to the old patch
-  const loadPatch = (patch: Patch, name: string) => {
+  // the selection and viewed group belong to the old patch. The patch's
+  // modules are fetched first; the ones that fail become placeholders
+  const loadPatch = async (patch: Patch, name: string) => {
+    const failures = await loadImports(patch.modules)
+    failures.forEach(message => notify(message))
     graph.load(patch)
     navigate(undefined)
     setPatchName(name)
@@ -155,7 +163,7 @@ export default function GraphPage() {
         graph.edges,
       ))
     }
-  }, [initialized, audioGraph, graph.nodes, graph.params, graph.edges])
+  }, [initialized, audioGraph, graph.nodes, graph.params, graph.edges, registryVersion])
 
   const docsContext: DocsOutletContext = {
     loadCommand: cmd => inputRef.current?.load(cmd)
@@ -198,6 +206,10 @@ export default function GraphPage() {
         onToggleOutputs={graph.toggleOutputs}
         onRelabelNode={graph.relabelNode}
         onEnterGroup={navigate}
+        nodeProblem={node => {
+          const ref = graph.modules[node.name]
+          return ref?.kind == 'worklet' ? registry.problem(ref) : undefined
+        }}
       />
 
       <div className="graph-page__header">
@@ -256,6 +268,8 @@ export default function GraphPage() {
       {patchDialog == 'load' &&
         <LoadPatchDialog onLoad={loadPatch} onClose={() => setPatchDialog(null)}/>
       }
+
+      <Notices/>
 
       <Outlet context={docsContext}/>
     </div>
