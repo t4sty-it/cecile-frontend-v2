@@ -1,0 +1,33 @@
+{
+  "name": "{{package name, e.g. @scope/cecile-mymodule: ask the user}}",
+  "version": "1.0.0",
+  "description": "{{one line: what the module does}}",
+  "keywords": ["cecile-module"],
+  "repository": "{{github:user/repo, ask the user; remove the field if there is none}}",
+  "type": "module",
+  "files": ["dist/processor.js"],
+  "scripts": {
+    "dev": "bun scripts/dev.ts",
+    "build": "bun build src/processor.ts --outfile dist/processor.js --format esm --target browser",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "bun run typecheck && bun test && bun run build"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.13",
+    "typescript": "^5.8.3"
+  },
+  "cecile": {
+    "api": 1,
+    "kind": "worklet",
+    "main": "dist/processor.js",
+    "processor": "{{processor name, the same as in registerProcessor}}",
+    "category": "{{Sources | Processors | Control | MIDI | Output}}",
+    "params": [
+      { "name": "input", "type": "input", "dataType": "signal" },
+      { "name": "amount", "type": "input", "dataType": "number", "value": 1, "min": 0, "max": 10 },
+      { "name": "mode", "type": "param", "dataType": "string", "value": "a", "options": [{ "value": "a", "label": "A" }] },
+      { "name": "output", "type": "output", "dataType": "signal" }
+    ]
+  }
+}

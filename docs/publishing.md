@@ -72,6 +72,8 @@ Cécile fetches `package.json` and the `main` file from that URL, never cached. 
 their wires and values (changes to `params` show on new nodes only). Only `localhost`,
 `127.0.0.1` and `[::1]` URLs are accepted.
 
+`localhost` stands for both `127.0.0.1` and `::1`, and browsers try `::1` first: have your
+server listen on both, or another server on the same port can answer instead of yours.
 The server must allow other origins to read the files (`Access-Control-Allow-Origin: *`) and,
 for Chrome, answer its preflight with `Access-Control-Allow-Private-Network: true`. Safari
 doesn't let an `https` page read from `http://localhost`: use another browser, or run Cécile
