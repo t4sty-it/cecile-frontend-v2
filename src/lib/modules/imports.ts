@@ -1,5 +1,5 @@
 import { CommandError, Definitions } from "@/lib/lang/exec"
-import { ImportSpec, parseImport } from "./spec"
+import { ImportSpec, isLocal, parseImport } from "./spec"
 import { Imports, LoadedModule } from "./registry"
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null
@@ -16,10 +16,11 @@ export const definedNamesOf = (lines: unknown[]): string[] => lines
   .map(l => (l as { name: string }).name)
 
 // an import the patch already satisfies needs no fetch: re-running
-// `#import @alice/wavefolder` keeps the version the patch has
+// `#import @alice/wavefolder` keeps the version the patch has. A local module
+// is fetched every time: re-running its import is how its code is reloaded
 export const isSatisfied = (spec: ImportSpec, imports: Imports) => {
   const existing = imports[spec.alias]
-  return existing !== undefined &&
+  return !isLocal(spec.package) && existing !== undefined &&
     existing.package == spec.package &&
     (spec.version === undefined || spec.version == existing.version)
 }
@@ -43,6 +44,12 @@ export function applyImports(
         throw new CommandError(`"${alias}" already stands for ${existing.package}: pick another name with "as <alias>"`)
       if (module === undefined || module.ref.version == existing.version)
         return { imports, definitions }
+      // a local module reloaded with new code replaces the old one
+      if (isLocal(spec.package))
+        return {
+          imports: { ...imports, [alias]: module.ref },
+          definitions: 'body' in module ? { ...definitions, [alias]: module.body } : definitions,
+        }
       throw new CommandError(`"${alias}" is already ${existing.package}@${existing.version}: import ${module.ref.version} under another name`)
     }
 

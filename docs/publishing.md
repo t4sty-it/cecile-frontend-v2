@@ -58,6 +58,29 @@ npm versions can't change once published, which is what lets a patch pin the exa
 was made with. To try a version before releasing it, publish it under a tag
 (`npm publish --tag next`) and import it with `#import @alice/wavefolder@next`.
 
+## Trying it locally
+
+While you work on a module, Cécile can load it from your machine instead of npm: serve the
+package's folder over HTTP and import it by URL, with an alias:
+
+```
+#import http://localhost:5174 as wf
+```
+
+Cécile fetches `package.json` and the `main` file from that URL, never cached. Run the same
+`#import` again after a change: the nodes using it are rebuilt with the new code, keeping
+their wires and values (changes to `params` show on new nodes only). Only `localhost`,
+`127.0.0.1` and `[::1]` URLs are accepted.
+
+The server must allow other origins to read the files (`Access-Control-Allow-Origin: *`) and,
+for Chrome, answer its preflight with `Access-Control-Allow-Private-Network: true`. Safari
+doesn't let an `https` page read from `http://localhost`: use another browser, or run Cécile
+locally too.
+
+A patch saved with a local module records the code it had. Opening it later loads the module
+again from the same URL; if the code has changed since, its nodes stay silent placeholders
+until you import it again.
+
 ## Abstractions
 
 `main` is a Cécile program: the body of a group, as you would write it between the

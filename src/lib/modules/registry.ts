@@ -1,7 +1,8 @@
 import { AbstractionBody, parseAbstraction } from "./abstraction"
-import { fetchPackageFile, fetchPackageJson, integrityOf } from "./fetch"
-import { AbstractionManifest, ModuleKind, parseManifest, WorkletManifest } from "./manifest"
+import { FetchError, fetchLocalFile, fetchPackageFile, fetchPackageJson, integrityOf } from "./fetch"
+import { AbstractionManifest, Manifest, ModuleKind, parseManifest, WorkletManifest } from "./manifest"
 import { prelude, processorName } from "./prelude"
+import { isLocal } from "./spec"
 
 // What a patch records about an imported module: enough to fetch exactly the
 // same code again and check it is
@@ -23,6 +24,33 @@ export type LoadedModule =
 export const keyOf = (ref: { package: string, version: string }) => `${ref.package}@${ref.version}`
 
 export class IntegrityError extends Error {}
+
+type Fetched = { manifest: Manifest, source: string, version: string, integrity: string }
+
+async function fetchPublished(pkg: string, spec: string): Promise<Fetched> {
+  const packageJson = await fetchPackageJson(pkg, spec)
+  const version = String(packageJson.version)
+  const manifest = parseManifest(packageJson.cecile)
+  const source = await fetchPackageFile(pkg, version, manifest.main)
+  return { manifest, source, version, integrity: await integrityOf(source) }
+}
+
+// A local module has no immutable versions: its code is told apart by its
+// hash, so each change is a new `package@version` with its own processor name
+// (a name can only be registered once per AudioContext)
+async function fetchLocal(base: string): Promise<Fetched> {
+  let packageJson: Record<string, unknown>
+  try {
+    packageJson = JSON.parse(await fetchLocalFile(base, 'package.json'))
+  } catch (e) {
+    throw e instanceof FetchError ? e : new FetchError(`${base}/package.json isn't valid JSON`)
+  }
+  const manifest = parseManifest(packageJson.cecile)
+  const source = await fetchLocalFile(base, manifest.main)
+  const integrity = await integrityOf(source)
+  const hash = integrity.slice('sha256-'.length).replace(/[^a-zA-Z0-9]/g, '').slice(0, 8)
+  return { manifest, source, version: `${String(packageJson.version ?? '0.0.0')}-local.${hash}`, integrity }
+}
 
 const BLOCKED_KEY = 'cecile:blocked-modules'
 
@@ -61,7 +89,7 @@ class Registry {
   // match what's fetched (a patch loading the modules it was saved with)
   load(pkg: string, spec = 'latest', integrity?: string): Promise<LoadedModule> {
     const known = this.loaded.get(`${pkg}@${spec}`)
-    if (known) return Promise.resolve(this.check(known, integrity))
+    if (known) return Promise.resolve(this.check(known, `${pkg}@${spec}`, integrity))
 
     const key = `${pkg}@${spec}`
     let promise = this.inflight.get(key)
@@ -69,13 +97,16 @@ class Registry {
       promise = this.fetch(pkg, spec).finally(() => this.inflight.delete(key))
       this.inflight.set(key, promise)
     }
-    return promise.then(m => this.check(m, integrity))
+    return promise.then(m => this.check(m, `${pkg}@${spec}`, integrity))
   }
 
-  private check(module: LoadedModule, integrity: string | undefined): LoadedModule {
+  // `key` is what the patch asked for, so `problem` finds the failure
+  private check(module: LoadedModule, key: string, integrity: string | undefined): LoadedModule {
     if (integrity !== undefined && module.ref.integrity !== integrity) {
-      const message = `${keyOf(module.ref)} isn't the code this patch was saved with (integrity mismatch)`
-      this.failed.set(keyOf(module.ref), message)
+      const message = isLocal(module.ref.package)
+        ? `${module.ref.package} serves different code than this patch was saved with: import it again to use it`
+        : `${keyOf(module.ref)} isn't the code this patch was saved with (integrity mismatch)`
+      this.failed.set(key, message)
       this.changed()
       throw new IntegrityError(message)
     }
@@ -84,14 +115,13 @@ class Registry {
 
   private async fetch(pkg: string, spec: string): Promise<LoadedModule> {
     try {
-      const packageJson = await fetchPackageJson(pkg, spec)
-      const version = String(packageJson.version)
+      const { manifest, source, version, integrity } = isLocal(pkg)
+        ? await fetchLocal(pkg)
+        : await fetchPublished(pkg, spec)
       const existing = this.loaded.get(`${pkg}@${version}`)
       if (existing) return existing
 
-      const manifest = parseManifest(packageJson.cecile)
-      const source = await fetchPackageFile(pkg, version, manifest.main)
-      const ref: ModuleRef = { package: pkg, version, kind: manifest.kind, integrity: await integrityOf(source) }
+      const ref: ModuleRef = { package: pkg, version, kind: manifest.kind, integrity }
 
       const module: LoadedModule = manifest.kind == 'abstraction'
         ? { ref, manifest, body: parseAbstraction(source) }

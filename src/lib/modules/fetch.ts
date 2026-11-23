@@ -67,6 +67,21 @@ export async function fetchPackageFile(pkg: string, version: string, path: strin
   throw lastError instanceof FetchError ? lastError : new FetchError(String(lastError))
 }
 
+// a file of a local module (see isLocal), never cached: it changes as its
+// author works on it
+export async function fetchLocalFile(base: string, path: string): Promise<string> {
+  const url = `${base}/${path}`
+  let res: Response
+  try {
+    res = await fetch(url, { cache: 'no-store' })
+  } catch (e) {
+    throw new FetchError(`Couldn't reach ${url}, is the module's dev server running? (${e instanceof Error ? e.message : e})`)
+  }
+  if (res.status == 404) throw new MissingFileError(`${base} has no file ${path}`)
+  if (!res.ok) throw new FetchError(`${base} answered ${res.status} for ${path}`)
+  return res.text()
+}
+
 // `sha256-<base64>`, the format of Subresource Integrity
 export async function integrityOf(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))

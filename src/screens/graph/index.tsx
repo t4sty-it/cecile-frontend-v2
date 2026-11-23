@@ -25,7 +25,7 @@ import SavePatchDialog from "@/components/PatchDialog/SavePatchDialog";
 import LoadPatchDialog from "@/components/PatchDialog/LoadPatchDialog";
 import { Patch } from "@/lib/patch";
 import { Clip } from "@/lib/clipboard";
-import { loadImports, registry } from "@/lib/modules/registry";
+import { keyOf, loadImports, registry } from "@/lib/modules/registry";
 import { reportModuleError } from "@/lib/modules/blame";
 import { notify } from "@/lib/modules/notices";
 import { useModuleBlame } from "@/hooks/useModuleBlame";
@@ -162,6 +162,20 @@ export default function GraphPage() {
     [['Meta', 'Shift', 'z'], redo],
     [['Control', 'y'], redo],
   ])
+
+  // An alias now standing for other code (a local module imported again, an
+  // undo across such an import): rebuild its nodes with that code. Before the
+  // reconcile below, which then builds them.
+  const lastModules = useRef(graph.modules)
+  useEffect(() => {
+    const last = lastModules.current
+    lastModules.current = graph.modules
+    const changed = new Set(Object.entries(graph.modules)
+      .filter(([alias, ref]) => last[alias] !== undefined && keyOf(last[alias]) != keyOf(ref))
+      .map(([alias]) => alias))
+    if (changed.size > 0)
+      audioGraph.current.invalidate(graph.nodes.filter(n => changed.has(n.name)).map(n => n.id))
+  }, [audioGraph, graph.modules, graph.nodes])
 
   useEffect(() => {
     if (initialized) {

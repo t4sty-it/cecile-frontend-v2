@@ -25,7 +25,7 @@ How it ended up, where it differs from the plan below:
 Left to do:
 - Faust (phase 6).
 - Try it in a browser with a real published test package (abstraction + worklet), including a deliberately hanging worklet to check the watchdog, and whether `close()` of a hung context resolves.
-- A dev loop for contributors: `#import` from a local URL (`http://localhost:...`); today the only way to test is publishing under a tag (`npm publish --tag next`).
+- ~~A dev loop for contributors~~: done, `#import http://localhost:<port> as <alias>` (local hosts only, fetched with `no-store`, version `<version>-local.<hash>` so each change registers a new processor; re-importing replaces the ref and `GraphPage` invalidates that alias's audio nodes). Not tried in a real browser yet, notably Chrome's Local Network Access prompt from the deployed https site.
 - GitHub as a second source (`github:alice/wavefolder@v1.2.0`, pinned to the commit), as discussed.
 - Abstractions importing other modules; upgrading an imported module to a new version; carrying `modules` along with copy/paste between patches.
 - The libraries page could be lazy-loaded (`marked` + DOMPurify grew the bundle).

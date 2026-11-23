@@ -1,7 +1,9 @@
 import { CommandError } from "@/lib/lang/exec"
 
-// `#import <package>[@<version>] [as <alias>]`, the package written as on npm
+// `#import <package>[@<version>] [as <alias>]`, the package written as on npm,
+// or `#import <url> as <alias>` for a module served from this machine
 export type ImportSpec = {
+  // an npm package name, or the url of a local module (see isLocal)
   package: string,
   // a version or a dist-tag; undefined means latest
   version?: string,
@@ -17,6 +19,28 @@ const ALIAS = /^[a-zA-Z_][a-zA-Z0-9_-]*$/
 
 export const isAlias = (s: string) => ALIAS.test(s)
 
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]']
+
+// A module served from this machine by its author's dev server, imported by
+// url instead of package name: the dev loop before publishing. Local hosts
+// only, or a pasted command could run code from anywhere, skipping npm.
+export const isLocal = (pkg: string) => /^https?:\/\//.test(pkg)
+
+// the url without trailing slashes, so the module's files resolve below it
+function localUrl(s: string): string {
+  let url: URL
+  try {
+    url = new URL(s)
+  } catch {
+    throw new CommandError(`"${s}" is not a valid url`)
+  }
+  if (!LOCAL_HOSTS.includes(url.hostname))
+    throw new CommandError(`Modules can only be imported by url from this machine (localhost), not from ${url.hostname}`)
+  if (url.search || url.hash || url.username || url.password)
+    throw new CommandError(`"${s}" should be a plain url, like http://localhost:5174`)
+  return url.origin + url.pathname.replace(/\/+$/, '')
+}
+
 // the version follows the last `@` that isn't the scope's leading one
 export function splitVersion(s: string): [string, string | undefined] {
   const at = s.lastIndexOf('@')
@@ -24,9 +48,16 @@ export function splitVersion(s: string): [string, string | undefined] {
 }
 
 export function parseImport(args: string[]): ImportSpec {
-  const usage = 'Usage: #import <package>[@<version>] [as <alias>]'
+  const usage = 'Usage: #import <package>[@<version>] [as <alias>], or #import <url> as <alias>'
   if (args.length != 1 && args.length != 3) throw new CommandError(usage)
   if (args.length == 3 && args[1] != 'as') throw new CommandError(`Expected "as", found "${args[1]}". ${usage}`)
+
+  if (isLocal(args[0])) {
+    if (args.length != 3) throw new CommandError(`A module imported by url needs a name: #import ${args[0]} as <alias>`)
+    if (!isAlias(args[2]))
+      throw new CommandError(`"${args[2]}" is not a valid alias: use letters, digits, _ and -, not starting with a digit`)
+    return { package: localUrl(args[0]), alias: args[2] }
+  }
 
   const [pkg, version] = splitVersion(args[0])
   if (!PACKAGE.test(pkg)) throw new CommandError(`"${pkg}" is not a valid npm package name`)

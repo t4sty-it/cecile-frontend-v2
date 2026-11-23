@@ -508,6 +508,9 @@ osc > wf > out
   (`@latest`). Without it, the latest version is used, and **pinned**: the
   patch remembers the exact version, and so does every later `#import` of the
   same package under the same alias.
+- A module you're writing can be imported from your machine by URL, with an
+  alias: `#import http://localhost:5174 as wf`. Importing it again reloads its
+  code, see [Trying it locally](publishing.md#trying-it-locally).
 - Imports are **hoisted**: every `#import` of a multi-line command is fetched
   before the command runs, so a module can be used on any line of it. If a
   module can't be fetched, the command applies nothing.

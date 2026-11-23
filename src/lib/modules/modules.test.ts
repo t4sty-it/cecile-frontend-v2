@@ -40,6 +40,28 @@ describe('#import specs', () => {
       expect(catchThrown(() => parseImport(args))).toBeInstanceOf(CommandError)
   })
 
+  test('a local module is imported by url, under a required alias', () => {
+    expect(parseImport(['http://localhost:5174/', 'as', 'euclid']))
+      .toEqual({ package: 'http://localhost:5174', alias: 'euclid' })
+    expect(parseImport(['http://127.0.0.1:8080/mods/euclid', 'as', 'e']).package).toBe('http://127.0.0.1:8080/mods/euclid')
+    expect(parse('#import http://localhost:5174 as euclid')).toEqual([
+      { action: 'meta', target: 'import', args: ['http://localhost:5174', 'as', 'euclid'] },
+    ])
+  })
+
+  test('only urls on this machine', () => {
+    for (const args of [
+      ['http://localhost:5174'],
+      ['http://localhost:5174', 'as', '9lives'],
+      ['https://evil.example/euclid', 'as', 'e'],
+      ['http://localhost.evil.example', 'as', 'e'],
+      ['http://localhost:5174/#x', 'as', 'e'],
+      ['http://user:pw@localhost:5174', 'as', 'e'],
+      ['http://', 'as', 'e'],
+    ])
+      expect(catchThrown(() => parseImport(args))).toBeInstanceOf(CommandError)
+  })
+
   test('only top-level #import lines are collected', () => {
     const lines = parse('#import @alice/wf as wf\n#log hi\nosc > out\nx := ( osc )') as unknown[]
     expect(importsOf(lines).map(s => s.alias)).toEqual(['wf'])
@@ -135,6 +157,74 @@ describe('applying imports', () => {
     expect(clash({ imports: { wf: ref('@bob/wf') }, definitions: {} }, ['@alice/wf', 'as', 'wf'])).toBeInstanceOf(CommandError)
     expect(clash({ imports: { wf: ref('@alice/wf', '0.9.0') }, definitions: {} }, ['@alice/wf@1.0.0', 'as', 'wf'])).toBeInstanceOf(CommandError)
     expect(catchThrown(() => checkDefinitions(['wf'], { wf: r }))).toBeInstanceOf(CommandError)
+  })
+
+  test('importing a local module again reloads it', () => {
+    const url = 'http://localhost:5174'
+    const spec = parseImport([url, 'as', 'e'])
+    const v1 = ref(url, '1.0.0-local.aaaa')
+    const v2 = ref(url, '1.0.0-local.bbbb')
+    const state = { imports: { e: v1 }, definitions: {} }
+    expect(isSatisfied(spec, state.imports)).toBe(false)
+    expect(applyImports(state, [{ spec, module: workletModule(v2) }], []).imports).toEqual({ e: v2 })
+    // still under its own alias only
+    expect(catchThrown(() => applyImports({ imports: { e: ref('@alice/wf') }, definitions: {} }, [{ spec, module: workletModule(v2) }], [])))
+      .toBeInstanceOf(CommandError)
+  })
+})
+
+describe('local modules', () => {
+  const realFetch = globalThis.fetch
+  afterAll(() => { globalThis.fetch = realFetch })
+
+  // a dev server serving package.json and the processor, as they are now
+  const serve = (files: Record<string, string>) => {
+    const requests: { url: string, cache?: RequestCache }[] = []
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+      requests.push({ url, cache: init?.cache })
+      return url.slice('http://localhost:5174/'.length) in files
+        ? new Response(files[url.slice('http://localhost:5174/'.length)])
+        : new Response('', { status: 404 })
+    }) as typeof fetch
+    return requests
+  }
+  const packageJson = JSON.stringify({
+    name: 'euclid', version: '1.0.0',
+    cecile: { api: 1, kind: 'worklet', main: 'dist/processor.js', processor: 'euclid', params: [] },
+  })
+
+  test('are fetched fresh, and each change of code is a new version', async () => {
+    const { registry } = await import('./registry')
+    const requests = serve({ 'package.json': packageJson, 'dist/processor.js': 'one' })
+    const a = await registry.load('http://localhost:5174')
+    expect(a.ref.version).toMatch(/^1\.0\.0-local\.[a-zA-Z0-9]{8}$/)
+    expect(requests.map(r => r.url)).toEqual(['http://localhost:5174/package.json', 'http://localhost:5174/dist/processor.js'])
+    expect(requests.every(r => r.cache == 'no-store')).toBe(true)
+
+    // same code: the same module, so its processor isn't registered twice
+    expect(await registry.load('http://localhost:5174')).toBe(a)
+
+    serve({ 'package.json': packageJson, 'dist/processor.js': 'two' })
+    const b = await registry.load('http://localhost:5174')
+    expect(b.ref.version).not.toBe(a.ref.version)
+    expect('processor' in b && b.processor).toBe(`http://localhost:5174@${b.ref.version}:euclid`)
+
+    // a patch saved with the first code finds it while this session has it
+    expect(await registry.load('http://localhost:5174', a.ref.version, a.ref.integrity)).toBe(a)
+  })
+
+  test('a patch saved with other code gets a placeholder that says why', async () => {
+    const { registry } = await import('./registry')
+    serve({ 'package.json': packageJson, 'dist/processor.js': 'three' })
+    const ref: ModuleRef = { package: 'http://localhost:5174', version: '1.0.0-local.gone', kind: 'worklet', integrity: 'sha256-gone' }
+    await expect(registry.load(ref.package, ref.version, ref.integrity)).rejects.toThrow('import it again')
+    expect(registry.problem(ref)).toContain('import it again')
+  })
+
+  test('a dev server that is down is named', async () => {
+    const { registry } = await import('./registry')
+    globalThis.fetch = (async () => { throw new TypeError('Failed to fetch') }) as unknown as typeof fetch
+    await expect(registry.load('http://localhost:5174')).rejects.toThrow('dev server running')
   })
 })
 
