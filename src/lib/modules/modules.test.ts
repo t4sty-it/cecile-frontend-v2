@@ -1,6 +1,6 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test"
 import { CommandError } from "@/lib/lang/exec"
-import { parseImport, splitVersion } from "./spec"
+import { parseImport, splitVersion, suggestAlias } from "./spec"
 import { ManifestError, parseManifest, WorkletManifest } from "./manifest"
 import { parseAbstraction } from "./abstraction"
 import { applyImports, checkDefinitions, definedNamesOf, importsOf, isSatisfied } from "./imports"
@@ -22,6 +22,13 @@ describe('#import specs', () => {
   test('scoped package, version and alias', () => {
     expect(parseImport(['@alice/wavefolder@1.2.0', 'as', 'wf']))
       .toEqual({ package: '@alice/wavefolder', version: '1.2.0', alias: 'wf' })
+  })
+
+  test('the suggested alias drops the scope and a "cecile-" prefix', () => {
+    expect(suggestAlias('cecile-euclid')).toBe('euclid')
+    expect(suggestAlias('@alice/cecile-wavefolder')).toBe('wavefolder')
+    expect(suggestAlias('wavefolder')).toBe('wavefolder')
+    expect(suggestAlias('cecile-9lives')).toBe('cecile-9lives')
   })
 
   test('the alias defaults to the last segment of the name', () => {

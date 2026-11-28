@@ -4,7 +4,7 @@ import { CloseIcon, StarIcon } from "@/components/icons"
 import { DocsOutletContext } from "@/components/DocsOverlay/DocsOverlay"
 import { CatalogEntry, fetchDetails, fetchStars, KEYWORD, ModuleDetails, renderReadme, searchModules } from "@/lib/modules/catalog"
 import { keyOf, registry } from "@/lib/modules/registry"
-import { isAlias } from "@/lib/modules/spec"
+import { isAlias, suggestAlias } from "@/lib/modules/spec"
 import '@/components/DocsOverlay/DocsOverlay.scss'
 import './LibrariesOverlay.scss'
 
@@ -182,7 +182,7 @@ function Details({ name, imports, onUse }: {
 }) {
   const [details, setDetails] = useState<ModuleDetails | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [alias, setAlias] = useState(name.split('/').at(-1)!)
+  const [alias, setAlias] = useState(suggestAlias(name))
 
   useEffect(() => {
     let cancelled = false

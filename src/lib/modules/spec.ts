@@ -19,6 +19,14 @@ const ALIAS = /^[a-zA-Z_][a-zA-Z0-9_-]*$/
 
 export const isAlias = (s: string) => ALIAS.test(s)
 
+// the alias to propose for a package: its name without the scope, and without
+// a "cecile-" prefix (cecile-euclid → euclid) unless that leaves no valid alias
+export function suggestAlias(pkg: string): string {
+  const name = pkg.split('/').at(-1)!
+  const bare = name.replace(/^cecile-/, '')
+  return isAlias(bare) ? bare : name
+}
+
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]']
 
 // A module served from this machine by its author's dev server, imported by
