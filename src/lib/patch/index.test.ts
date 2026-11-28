@@ -91,4 +91,15 @@ describe('patch modules', () => {
     const saved = { ...toSaved(makePatch()), modules: { wf: { ...ref, kind: 'native' } } }
     expect(catchThrown(() => fromSaved(saved))).toBeInstanceOf(PatchError)
   })
+
+  test('only modules #import could load: npm, or this machine', () => {
+    const load = (r: Partial<typeof ref>) => () => fromSaved({ ...toSaved(makePatch()), modules: { wf: { ...ref, ...r } } })
+    for (const pkg of ['https://evil.example', 'http://localhost.evil.example', 'http://localhost:5174/?x', '../gh/evil/repo', 'Upper'])
+      expect(catchThrown(load({ package: pkg }))).toBeInstanceOf(PatchError)
+    expect(catchThrown(load({ version: '1.0.0/../../gh/evil/repo@1' }))).toBeInstanceOf(PatchError)
+    expect(String(catchThrown(load({ package: 'https://evil.example' })))).toContain('wf')
+
+    for (const pkg of ['http://localhost:5174', 'http://127.0.0.1:5174/sub', 'http://[::1]:5174'])
+      expect(fromSaved(toSaved({ ...makePatch(), modules: { wf: { ...ref, package: pkg, version: '1.0.0-local.abcd1234' } } })).modules.wf.package).toBe(pkg)
+  })
 })

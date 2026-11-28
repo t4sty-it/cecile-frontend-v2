@@ -102,8 +102,9 @@ another published module yet), nor is `?`.
 
 `main` is a single, self-contained JavaScript module that runs in the browser's audio thread.
 Bundle it into one file if it has dependencies: it's loaded from a `blob:` URL, so relative
-`import`s can't be resolved. Write a processor as usual and register it under the
-`processor` name of the manifest:
+`import`s can't be resolved, and Cécile's Content Security Policy blocks `import`s from other
+servers. Write a processor as usual and register it under the `processor` name of the
+manifest:
 
 ```js
 class Wavefolder extends AudioWorkletProcessor {

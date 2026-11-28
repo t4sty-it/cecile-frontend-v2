@@ -3,6 +3,7 @@ import { isParam, Param } from "@/data/Param"
 import { GraphData } from "@/lib/group"
 import { Definitions } from "@/lib/lang"
 import { Imports, ModuleRef } from "@/lib/modules/registry"
+import { invalidModule } from "@/lib/modules/spec"
 
 // everything that makes up a patch: the graph, the group templates defined
 // from the console and the external modules it imports
@@ -58,6 +59,10 @@ export const fromSaved = (data: unknown): Patch => {
   if (typeof definitions !== 'object' || definitions === null) throw new PatchError('Invalid definitions')
   if (typeof modules !== 'object' || modules === null || !Object.values(modules).every(isModuleRef))
     throw new PatchError('Invalid modules')
+  for (const [alias, ref] of Object.entries(modules)) {
+    const invalid = invalidModule(ref.package, ref.version)
+    if (invalid !== undefined) throw new PatchError(`Invalid module ${alias}: ${invalid}`)
+  }
 
   const nodeIds = new Set(nodes.map(n => n.id))
   const orphan = params.find(p => !nodeIds.has(p.parentId))

@@ -2,7 +2,7 @@ import { AbstractionBody, parseAbstraction } from "./abstraction"
 import { FetchError, fetchLocalFile, fetchPackageFile, fetchPackageJson, integrityOf } from "./fetch"
 import { AbstractionManifest, Manifest, ModuleKind, parseManifest, WorkletManifest } from "./manifest"
 import { prelude, processorName } from "./prelude"
-import { isLocal } from "./spec"
+import { invalidModule, isLocal } from "./spec"
 
 // What a patch records about an imported module: enough to fetch exactly the
 // same code again and check it is
@@ -88,6 +88,14 @@ class Registry {
   // `spec` is an exact version or a dist-tag; `integrity`, when given, must
   // match what's fetched (a patch loading the modules it was saved with)
   load(pkg: string, spec = 'latest', integrity?: string): Promise<LoadedModule> {
+    // whatever asks (a patch file, mostly), only what #import would fetch
+    const invalid = invalidModule(pkg, spec)
+    if (invalid !== undefined) {
+      this.failed.set(`${pkg}@${spec}`, invalid)
+      this.changed()
+      return Promise.reject(new FetchError(invalid))
+    }
+
     const known = this.loaded.get(`${pkg}@${spec}`)
     if (known) return Promise.resolve(this.check(known, `${pkg}@${spec}`, integrity))
 

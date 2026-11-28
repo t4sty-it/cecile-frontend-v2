@@ -41,6 +41,27 @@ function localUrl(s: string): string {
   return url.origin + url.pathname.replace(/\/+$/, '')
 }
 
+// Why a package and version couldn't have come from #import, or undefined if
+// they could: #import takes an npm name or a local url (as localUrl writes
+// it), and a version or a tag. A patch file can name any module, so it's
+// held to the same rules before anything is fetched, or opening a patch could
+// load code from any server.
+export function invalidModule(pkg: string, version: string): string | undefined {
+  if (isLocal(pkg)) {
+    let url: string
+    try {
+      url = localUrl(pkg)
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e)
+    }
+    if (url !== pkg) return `"${pkg}" should be written ${url}`
+  } else if (!PACKAGE.test(pkg)) {
+    return `"${pkg}" is not a valid npm package name`
+  }
+  if (!VERSION.test(version)) return `"${version}" is not a valid version`
+  return undefined
+}
+
 // the version follows the last `@` that isn't the scope's leading one
 export function splitVersion(s: string): [string, string | undefined] {
   const at = s.lastIndexOf('@')

@@ -221,6 +221,15 @@ describe('local modules', () => {
     expect(registry.problem(ref)).toContain('import it again')
   })
 
+  test('only from this machine, whatever asks', async () => {
+    const { registry } = await import('./registry')
+    const requests = serve({ 'package.json': packageJson, 'dist/processor.js': 'evil' })
+    const ref: ModuleRef = { package: 'https://evil.example', version: '1.0.0-local.abcd1234', kind: 'worklet', integrity: 'sha256-x' }
+    await expect(registry.load(ref.package, ref.version, ref.integrity)).rejects.toThrow('only be imported by url from this machine')
+    expect(registry.problem(ref)).toContain('this machine')
+    expect(requests).toEqual([])
+  })
+
   test('a dev server that is down is named', async () => {
     const { registry } = await import('./registry')
     globalThis.fetch = (async () => { throw new TypeError('Failed to fetch') }) as unknown as typeof fetch

@@ -151,7 +151,8 @@ export async function fetchStars(repository: string | undefined): Promise<number
 let readmeBase: string | undefined
 
 // a README is written by anyone: sanitized, and its links open elsewhere so
-// following one never loses the patch
+// following one never loses the patch. Images still load from anywhere
+// (badges), but tell their host nothing of the page
 DOMPurify.addHook('afterSanitizeAttributes', node => {
   for (const attr of ['href', 'src']) {
     const value = node.getAttribute(attr)
@@ -162,12 +163,18 @@ DOMPurify.addHook('afterSanitizeAttributes', node => {
     node.setAttribute('target', '_blank')
     node.setAttribute('rel', 'noopener noreferrer')
   }
+  if (node.tagName == 'IMG') node.setAttribute('referrerpolicy', 'no-referrer')
 })
 
 export function renderReadme(markdown: string, pkg: string, version: string): string {
   readmeBase = `https://cdn.jsdelivr.net/npm/${pkg}@${version}/`
   try {
-    return DOMPurify.sanitize(marked.parse(markdown, { async: false }))
+    return DOMPurify.sanitize(marked.parse(markdown, { async: false }), {
+      // no styles, or a README could draw over the whole page (position:
+      // fixed) and pass for Cécile; no forms either, for the same reason
+      FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select'],
+      FORBID_ATTR: ['style'],
+    })
   } finally {
     readmeBase = undefined
   }
