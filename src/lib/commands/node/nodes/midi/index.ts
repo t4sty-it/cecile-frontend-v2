@@ -8,10 +8,12 @@ import { midiPolyAftertouchIn } from "./polyAftertouchIn"
 import { midiPcIn } from "./pcIn"
 import { midiSysMessageIn } from "./sysMessageIn"
 import { midiPolyNoteIn4, midiPolyNoteIn8 } from "./polyNoteIn"
+import { midiPadsIn } from "./padsIn"
 
 export const midiNodes: Record<string, Node> = {
   'midi-note-in': midiNoteIn,
   'midi-keyboard-in': midiKeyboardIn,
+  'midi-pads-in': midiPadsIn,
   'midi-cc-in': midiCcIn,
   'midi-pitch-in': midiPitchIn,
   'midi-aftertouch-in': midiAftertouchIn,

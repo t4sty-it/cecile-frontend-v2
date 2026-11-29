@@ -122,6 +122,7 @@ move a control on your device.
 |--------|---------|
 | `midi-note-in` | `frequency` and `velocity` of the last note received. |
 | `midi-keyboard-in` | Like `midi-note-in`, but keeps track of held notes (last-note priority) and applies pitch bend (`pitchRange` in semitones). |
+| `midi-pads-in` | Four pads: `velocity1`…`velocity4` follow the velocity of the notes set in `note1`…`note4` (36–39 by default, where pad controllers and General MIDI drums usually start), and drop to 0 when the note is released. |
 | `midi-cc-in` | `value` of a control change (filter by `cc` number). |
 | `midi-pitch-in` | Pitch-bend `pitch`. |
 | `midi-aftertouch-in` | Channel aftertouch `pressure`. |
