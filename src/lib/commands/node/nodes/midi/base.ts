@@ -45,7 +45,9 @@ export abstract class MidiInputNode extends CustomAudioNode {
   protected abstract onMidiMessage(message: MidiMessage): void
 
   protected createOutput(): ConstantSourceNode {
-    const c = this.own(new ConstantSourceNode(this.context))
+    // a ConstantSourceNode's offset defaults to 1: outputs must read 0 until
+    // a message arrives (number params get their value from the graph anyway)
+    const c = this.own(new ConstantSourceNode(this.context, { offset: 0 }))
     c.start()
     return c
   }
