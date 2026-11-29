@@ -15,6 +15,7 @@ out of an outlet called `output`. Those are the ones a connector uses by default
 | `noise` | White noise. |
 | `constant` | Outputs a constant `value`. Useful as a control signal. |
 | `clock` | Pulse train at a given `bpm` and `pulseWidth`. |
+| `sample` | Plays an audio `file` (mixed down to mono). `speed` is the playback rate: 1 plays it at its original pitch, negative values play it backwards, and the default 0 holds it still. `position` (0–1) jumps to that point in the file whenever it changes, and a rising edge of `restart` starts over from the beginning. With `shots` at 0 (the default) it loops forever; with `shots` at n it waits for a `restart`, plays the file n times, then stays silent until the next one. The file isn't saved with the patch. |
 | `input` | Audio from a microphone or sound card input. Pick it in `device` (leave it empty for the system default) and set its level with `gain`. The browser asks for microphone access the first time; device names show up once it's granted. |
 
 ## Processing

@@ -29,6 +29,14 @@ export const sample: Node = {
       value: 0
     },
     {
+      // 0 loops forever; n > 0 plays at most n times after each rising edge
+      // of restart, then stays silent
+      name: 'shots',
+      type: 'param',
+      dataType: 'number',
+      value: 0
+    },
+    {
       name: 'output',
       type: 'output',
       dataType: 'signal'
@@ -43,6 +51,7 @@ class Sample extends CustomAudioNode {
   private speed: ConstantSourceNode
   private restart: ConstantSourceNode
   private position: ConstantSourceNode
+  private shots: ConstantSourceNode
   private worklet: Promise<AudioWorkletNode>
 
   constructor(actx: AudioContext) {
@@ -60,12 +69,17 @@ class Sample extends CustomAudioNode {
     this.position.offset.value = 0
     this.position.start()
 
+    this.shots = this.own(actx.createConstantSource())
+    this.shots.offset.value = 0
+    this.shots.start()
+
     this.worklet = this.createWorklet('sample-processor', SampleProcessorUrl)
     this.worklet.then(n => {
       n.connect(this.out)
       this.speed.connect(n.parameters.get('speed')!)
       this.restart.connect(n.parameters.get('restart')!)
       this.position.connect(n.parameters.get('position')!)
+      this.shots.connect(n.parameters.get('shots')!)
     })
 
     const fileValue: AudioFileValue = {
@@ -87,6 +101,7 @@ class Sample extends CustomAudioNode {
       speed: this.speed.offset,
       restart: this.restart.offset,
       position: this.position.offset,
+      shots: this.shots.offset,
       output: this.out,
     }
   }
