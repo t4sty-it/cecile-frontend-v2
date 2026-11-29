@@ -202,8 +202,22 @@ the console's autocomplete. Look at `gain.ts` for a minimal example, or `clip/` 
 uses an `AudioWorklet`. Remember to document it in [`docs/modules.md`](docs/modules.md).
 
 Modules don't have to be part of this repository: anyone can publish one on npm, and patches
-use it with [`#import`](docs/language.md#importing-modules). See
-[Publishing a module](docs/publishing.md).
+use it with [`#import`](docs/language.md#importing-modules). The quickest way to start a
+worklet module is [create-cecile-module](https://www.npmjs.com/package/create-cecile-module):
+
+```
+bun create cecile-module cecile-wavefolder
+```
+
+It makes a working module, built with Bun, that you then make your own. It comes with:
+
+- a dev server: `bun run dev` serves it to Cécile for `#import http://localhost:5174 as …`, and
+  rebuilds it on every change;
+- tests that run the built processor the way Cécile does;
+- `npm publish`, set up to typecheck, test and build first.
+
+See [Publishing a module](docs/publishing.md#starting-from-the-template) for what to change,
+the manifest, and what a worklet can do.
 
 ### Documentation
 

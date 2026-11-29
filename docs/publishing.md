@@ -11,6 +11,48 @@ A module is one of two kinds:
 - a **worklet**: your own audio processing code, an
   [`AudioWorkletProcessor`](https://developer.mozilla.org/docs/Web/API/AudioWorkletProcessor).
 
+## Starting from the template
+
+For a worklet, [create-cecile-module](https://www.npmjs.com/package/create-cecile-module)
+sets up a package with everything below already in place. It needs
+[Bun](https://bun.sh):
+
+```
+bun create cecile-module cecile-wavefolder
+```
+
+It asks for your npm scope and GitHub account. Pass `--scope=@alice --github=alice` to skip
+the questions, or leave either one empty for none: an unscoped package, or no `repository`
+(and so no star count). The folder name is the module's name. With `cecile-wavefolder` (or
+`wavefolder`), scope `@alice` and account `alice`:
+
+- the package is `@alice/cecile-wavefolder`;
+- the `processor` is `wavefolder`;
+- the `repository` is `github.com/alice/cecile-wavefolder`.
+
+It then installs the dependencies and makes the first commit.
+
+The new module is a working example: `scale`, which outputs `input * amount + offset`. To make
+it yours:
+
+1. In `package.json`, write the `description`, the `keywords`, the `category` and the
+   [`params`](#params).
+2. Put the module's logic in `src/module.ts`, one sample at a time, with its tests. It doesn't
+   use AudioWorklet globals, so `bun test` runs it directly.
+3. In `src/processor.ts`, read the inputs and params and write the outputs. Leave the generic
+   tests in `src/processor.test.ts` as they are, and add the module's own tests below them.
+   The generic ones run the built bundle the way Cécile does, and check it against the
+   manifest.
+4. Rewrite `README.md`, which the Libraries page shows: what the module does, an example patch,
+   its inlets and outlets.
+
+While you work, `bun run dev` rebuilds the module on every change under `src/` and
+[serves it locally](#trying-it-locally). If port 5174 is taken, for example by another module's
+dev server, it uses the next free one. It prints the `#import` line to use.
+
+`npm publish` typechecks, tests and builds `dist/processor.js` before publishing. The template
+comes without CI: add a workflow to your repository if you want one.
+
 ## The package
 
 Any npm package works, as long as its `package.json` has the `cecile-module` keyword and a
