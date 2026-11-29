@@ -11,7 +11,37 @@ import { Definition, HelpedCommand, MetaCommand, parse } from "./parser";
 type BaseTerm = {
     node: string | null,
     label: string | null,
-    params?: { name: string, value: number | string }[]
+    params?: { name: string, value: ParamExpr }[]
+}
+
+// built by the grammar's Param rules
+export type ParamExpr =
+  | { type: 'number', value: number }
+  | { type: 'variable', name: 'n' | 'z' | 'r' }
+  | { type: 'symbol', value: string }
+  | { type: 'binary', op: '+' | '-' | '*' | '/' | '^', left: ParamExpr, right: ParamExpr }
+
+type ParamScope = { n: number, z: number, r: number }
+
+export function evalParamExpr(e: ParamExpr, scope: ParamScope): number | string {
+  switch (e.type) {
+    case 'number': return e.value
+    case 'variable': return scope[e.name]
+    case 'symbol': return e.value
+    case 'binary': {
+      const l = evalParamExpr(e.left, scope)
+      const r = evalParamExpr(e.right, scope)
+      if (typeof l !== 'number' || typeof r !== 'number')
+        throw new CommandError(`"${typeof l === 'string' ? l : r}" can't be used in arithmetic`)
+      switch (e.op) {
+        case '+': return l + r
+        case '-': return l - r
+        case '*': return l * r
+        case '/': return l / r
+        case '^': return Math.pow(l, r)
+      }
+    }
+  }
 }
 
 type Creator = BaseTerm & {
@@ -284,24 +314,23 @@ export function execCreate(
       : params
   ]
 
-  const _toValuedParam: (cmdParam: {name: string, value: string | number} | undefined, param: Param, idx: number) => Param =
+  const _toValuedParam: (cmdParam: {name: string, value: ParamExpr} | undefined, param: Param, idx: number) => Param =
   (cmdParam, param, idx) => ({
     ...param,
     value: cmdParam
       ? param.options
         ? fuzzyFilter(
-            evalWithContext(cmdParam.value + '', {idx: idx}),
+            evalWithContext(cmdParam.value, {idx: idx}) + '',
             param.options,
             o => o.value + ''
           )[0]?.value
-        : evalWithContext(cmdParam.value + '', {idx: idx})
+        : evalWithContext(cmdParam.value, {idx: idx})
       : param.value
   })
 
-  const evalWithContext = (s: string, ctx: {idx: number}) =>
-    // indirect eval: the expression runs in global scope, it only needs z/n/r
-    (0, eval)(`(() => { const z = ${ctx.idx}; const n = ${ctx.idx+1}; const r = ${Math.random()}; return (${s})})()`)
-  
+  const evalWithContext = (e: ParamExpr, ctx: {idx: number}) =>
+    evalParamExpr(e, { z: ctx.idx, n: ctx.idx + 1, r: Math.random() })
+
 
   return [...Array(cmd.quantity ?? 1).keys()]
     .map(_ => nodeBuilders[nodeName]())

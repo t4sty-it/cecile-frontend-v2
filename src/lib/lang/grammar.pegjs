@@ -95,35 +95,35 @@ Param "param"
   	return { name, value }
   }
 
+// param values are a small expression tree that exec.ts evaluates itself:
+// the built page's CSP forbids eval
 ParamExpression "param expression"
   = head:ParamTerm tail:(_ ("+" / "-") _ ParamTerm)* {
-  	return [head, ...tail.flatMap(e => [e[1], e[3]])]
-    	.flat()
-        .reduce((r, x) => `${r} ${x}`)
+  	return tail.reduce((left, e) => ({ type: 'binary', op: e[1], left, right: e[3] }), head)
   }
 
 ParamTerm "param term"
   = head:ParamExp tail:(_ ("*" / "/" ) _ ParamExp)* {
-  	return [head, ...tail.flatMap(e => [e[1], e[3]])]
+  	return tail.reduce((left, e) => ({ type: 'binary', op: e[1], left, right: e[3] }), head)
   }
 
 ParamExp "param exponential"
   = head:ParamFactor tail:(_ ( "^" ) _ ParamFactor)* {
-    const x = [head, ...tail.map(e => e[3])] 
-  	return x.reduce((res, x) => res = `Math.pow(${res}, ${x})`)
+  	return tail.reduce((left, e) => ({ type: 'binary', op: '^', left, right: e[3] }), head)
   }
 
 ParamFactor "param factor"
-  = exp:("(" _ ParamExpression _ ")") {
-  	return exp.flat().filter(Boolean).join('')
+  = "(" _ exp:ParamExpression _ ")" {
+  	return exp
   } / ParamValue
 
 ParamValue
-  = Float / Integer / "n" / "z" / "r"
+  = value:(Float / Integer) { return { type: 'number', value } }
+  / name:("n" / "z" / "r") { return { type: 'variable', name } }
 
 ParamSymbol
   = id:Identifier {
-  	return "'" + id + "'";
+  	return { type: 'symbol', value: id }
   }
 
 Term

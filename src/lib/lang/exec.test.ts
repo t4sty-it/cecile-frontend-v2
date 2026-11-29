@@ -378,3 +378,17 @@ test('a polyphonic note input wires one voice per frequency outlet, in order', (
   expect(fromPoly.map(e => e.src)).toEqual(['poly.f1', 'poly.f2', 'poly.f3', 'poly.f4'])
   expect(fromPoly.map(e => groupOf(e.dst))).toEqual(groups)
 })
+
+test('param expressions are evaluated without eval, which the CSP blocks', () => {
+  const realEval = globalThis.eval
+  globalThis.eval = () => { throw new EvalError('call to eval() blocked by CSP') }
+  try {
+    const result = exec('3*gain @input=(n + 1) * 2 ^ 2 - z / 2', emptyGraph(), multilineBuilders(), p.of(0, 0), {})
+    const values = valuesOf(result.params).filter(x => x.name === 'input').map(x => x.value)
+    expect(values).toEqual([8, 11.5, 15])
+    const sym = exec('gain @input=sine', emptyGraph(), multilineBuilders(), p.of(0, 0), {})
+    expect(valuesOf(sym.params).find(x => x.name === 'input')?.value).toBe('sine')
+  } finally {
+    globalThis.eval = realEval
+  }
+})
