@@ -12,25 +12,25 @@ export const adsr: Node = {
     },
     {
       name: 'attack',
-      type: 'param',
+      type: 'input',
       dataType: 'number',
       value: 0.01
     },
     {
       name: 'decay',
-      type: 'param',
+      type: 'input',
       dataType: 'number',
       value: 0.1
     },
     {
       name: 'sustain',
-      type: 'param',
+      type: 'input',
       dataType: 'number',
       value: 0.7
     },
     {
       name: 'release',
-      type: 'param',
+      type: 'input',
       dataType: 'number',
       value: 0.3
     },
