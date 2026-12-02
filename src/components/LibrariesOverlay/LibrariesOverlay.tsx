@@ -5,6 +5,7 @@ import { DocsOutletContext } from "@/components/DocsOverlay/DocsOverlay"
 import { CatalogEntry, fetchDetails, fetchStars, KEYWORD, ModuleDetails, renderReadme, searchModules } from "@/lib/modules/catalog"
 import { keyOf, registry } from "@/lib/modules/registry"
 import { isAlias, suggestAlias } from "@/lib/modules/spec"
+import { ModuleKind } from "@/lib/modules/manifest"
 import '@/components/DocsOverlay/DocsOverlay.scss'
 import './LibrariesOverlay.scss'
 
@@ -20,7 +21,7 @@ const formatCount = (n: number) => Intl.NumberFormat(undefined, { notation: 'com
 // module types its #import into the console, the one way modules get in.
 export default function LibrariesOverlay() {
   const navigate = useNavigate()
-  const { loadCommand, imports } = useOutletContext<DocsOutletContext>()
+  const { loadCommand, imports, removeModule, instancesOf } = useOutletContext<DocsOutletContext>()
   useSyncExternalStore(registry.subscribe, () => registry.version)
   const [selected, setSelected] = useState<string | null>(null)
 
@@ -66,11 +67,12 @@ export default function LibrariesOverlay() {
                       {Object.entries(imports).map(([alias, ref]) => {
                         const problem = ref.kind == 'worklet' ? registry.problem(ref) : undefined
                         return (
-                          <li key={alias}>
+                          <li key={alias} className="libraries__imported">
                             <button className="libraries__entry" onClick={() => setSelected(ref.package)}>
                               <strong>{alias}</strong> <span>{keyOf(ref)}</span>
                               {problem && <em className="libraries__problem">{problem}</em>}
                             </button>
+                            <RemoveButton alias={alias} kind={ref.kind} instances={instancesOf(alias)} onRemove={removeModule} />
                           </li>
                         )
                       })}
@@ -100,6 +102,40 @@ export default function LibrariesOverlay() {
         </div>
       </div>
     </div>
+  )
+}
+
+// Removing a module the patch still uses asks first, saying what happens to
+// its nodes. Either way it's one undo step.
+function RemoveButton({ alias, kind, instances, onRemove }: {
+  alias: string,
+  kind: ModuleKind,
+  instances: number,
+  onRemove: (alias: string) => void,
+}) {
+  const [confirming, setConfirming] = useState(false)
+
+  if (!confirming || instances == 0)
+    return (
+      <button
+        className="libraries__remove"
+        title="Remove from this patch"
+        onClick={() => instances == 0 ? onRemove(alias) : setConfirming(true)}
+      >
+        Remove
+      </button>
+    )
+
+  const nodes = instances == 1 ? '1 node uses it' : `${instances} nodes use it`
+  const consequence = kind == 'worklet'
+    ? 'they stay as silent placeholders, keeping their params and wires.'
+    : 'they stay as plain groups and keep working.'
+  return (
+    <span className="libraries__confirm">
+      <span>{nodes}: {consequence}</span>
+      <button className="libraries__remove" onClick={() => onRemove(alias)}>Remove</button>
+      <button onClick={() => setConfirming(false)}>Cancel</button>
+    </span>
   )
 }
 

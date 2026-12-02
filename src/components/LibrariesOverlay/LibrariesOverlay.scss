@@ -77,6 +77,35 @@
     }
   }
 
+  &__imported {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em 1em;
+
+    .libraries__entry {
+      flex: 1;
+      width: auto;
+      min-width: 12em;
+    }
+  }
+
+  &__confirm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em;
+    padding-bottom: 0.5em;
+
+    span {
+      color: #777;
+    }
+  }
+
+  &__remove {
+    color: #ce2727;
+  }
+
   &__blocked {
     display: flex;
     align-items: center;

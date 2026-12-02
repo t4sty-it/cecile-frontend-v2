@@ -10,6 +10,10 @@ export type DocsOutletContext = {
   loadCommand: (command: string) => void,
   // the modules the current patch imports, by alias
   imports: Imports,
+  // drops a module from the patch (one undo step); its nodes become placeholders
+  removeModule: (alias: string) => void,
+  // how many nodes of the patch use the module
+  instancesOf: (alias: string) => number,
 }
 
 // Rendered over the graph page (as a child route) rather than as a page of

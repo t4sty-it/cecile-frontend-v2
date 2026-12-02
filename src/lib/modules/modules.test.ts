@@ -3,7 +3,7 @@ import { CommandError } from "@/lib/lang/exec"
 import { parseImport, splitVersion, suggestAlias } from "./spec"
 import { ManifestError, parseManifest, WorkletManifest } from "./manifest"
 import { parseAbstraction } from "./abstraction"
-import { applyImports, checkDefinitions, definedNamesOf, importsOf, isSatisfied } from "./imports"
+import { applyImports, checkDefinitions, definedNamesOf, importsOf, isSatisfied, orphanNames, removeImport } from "./imports"
 import { prelude } from "./prelude"
 import { integrityOf } from "./fetch"
 import { LoadedModule, ModuleRef } from "./registry"
@@ -164,6 +164,29 @@ describe('applying imports', () => {
     expect(clash({ imports: { wf: ref('@bob/wf') }, definitions: {} }, ['@alice/wf', 'as', 'wf'])).toBeInstanceOf(CommandError)
     expect(clash({ imports: { wf: ref('@alice/wf', '0.9.0') }, definitions: {} }, ['@alice/wf@1.0.0', 'as', 'wf'])).toBeInstanceOf(CommandError)
     expect(catchThrown(() => checkDefinitions(['wf'], { wf: r }))).toBeInstanceOf(CommandError)
+  })
+
+  test('removing a worklet module keeps the definitions', () => {
+    const state = { imports: { wf: ref('@alice/wf'), e: ref('euclid') }, definitions: { mine: [] as never } }
+    expect(removeImport(state, 'wf')).toEqual({ imports: { e: ref('euclid') }, definitions: { mine: [] as never } })
+    expect(removeImport(state, 'nope')).toEqual(state)
+  })
+
+  test('removing an abstraction also drops its definition', () => {
+    const r = ref('voice', '1.0.0', 'abstraction')
+    const state = applyImports(empty, [{ spec: parseImport(['voice']), module: abstraction(r) }], [])
+    expect(removeImport(state, 'voice')).toEqual(empty)
+  })
+
+  test('a removed module\'s nodes are orphans, and their name can\'t be imported again', () => {
+    const nodes = [
+      { name: 'gain' }, { name: 'wf' }, { name: 'wf' }, { name: 'e' }, { name: 'voice', group: true },
+    ]
+    const orphans = orphanNames(nodes, { e: ref('euclid') }, ['gain'])
+    expect(orphans).toEqual(['wf'])
+    const spec = parseImport(['@bob/wf', 'as', 'wf'])
+    expect(catchThrown(() => applyImports(empty, [{ spec, module: workletModule(ref('@bob/wf')) }], [], orphans)))
+      .toBeInstanceOf(CommandError)
   })
 
   test('importing a local module again reloads it', () => {

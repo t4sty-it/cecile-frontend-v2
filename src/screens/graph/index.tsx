@@ -191,6 +191,8 @@ export default function GraphPage() {
   const docsContext: DocsOutletContext = {
     loadCommand: cmd => inputRef.current?.load(cmd),
     imports: graph.modules,
+    removeModule: graph.removeModule,
+    instancesOf: alias => graph.nodes.filter(n => n.name == alias).length,
   }
 
   const onCommand = (cmd: string) => {
@@ -232,7 +234,10 @@ export default function GraphPage() {
         onEnterGroup={navigate}
         nodeProblem={node => {
           const ref = graph.modules[node.name]
-          return ref?.kind == 'worklet' ? registry.problem(ref) : undefined
+          if (ref?.kind == 'worklet') return registry.problem(ref)
+          // left behind by a module removed from the patch
+          if (ref === undefined && !isGroup(node) && graph.nodeTypes[node.name] == null) return 'module removed'
+          return undefined
         }}
       />
 

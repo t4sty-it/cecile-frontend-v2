@@ -10,7 +10,7 @@ import { Node as NodeType } from "@/lib/commands/node/node";
 import { meta } from "@/lib/commands/meta/meta";
 import { parse } from "@/lib/lang/parser";
 import { Imports, registry } from "@/lib/modules/registry";
-import { applyImports, checkDefinitions, definedNamesOf, importsOf, isSatisfied } from "@/lib/modules/imports";
+import { applyImports, checkDefinitions, definedNamesOf, importsOf, isSatisfied, orphanNames, removeImport } from "@/lib/modules/imports";
 import { ModuleErrorHandler, moduleNodeTypes } from "@/lib/modules/nodeTypes";
 import { useLatest } from "./useLatest";
 import { descendantIds, GraphData, GROUP_NODE_NAME, groupNodes, PortBuilder, ungroupNode, viewOf } from "@/lib/group";
@@ -203,7 +203,9 @@ export function useGraphData({ onModuleError }: { onModuleError: ModuleErrorHand
     parentId: string | undefined,
   ) => {
     const { nodes, params, edges, definitions, modules } = snapshotRef.current
-    const state = applyImports({ imports: modules, definitions }, imported, Object.keys(builtinNodes))
+    const builtins = Object.keys(builtinNodes)
+    const state = applyImports(
+      { imports: modules, definitions }, imported, builtins, orphanNames(nodes, modules, builtins))
     checkDefinitions(definedNamesOf(lines), state.imports)
 
     const types = nodeTypesOf(state.imports, onModuleError)
@@ -252,6 +254,14 @@ export function useGraphData({ onModuleError }: { onModuleError: ModuleErrorHand
     }))
   }
 
+  // one undo step; the module's nodes become placeholders, see removeImport
+  const removeModule = (alias: string) => {
+    change(s => {
+      const { imports, definitions } = removeImport({ imports: s.modules, definitions: s.definitions }, alias)
+      return { ...s, modules: imports, definitions }
+    })
+  }
+
   const clearError = () => setError(null)
 
   // undo/redo return the restored snapshot, so callers can prune stale references
@@ -272,7 +282,7 @@ export function useGraphData({ onModuleError }: { onModuleError: ModuleErrorHand
     copy: (ids: string[]) => copyNodes({ nodes, params, edges }, ids),
     paste,
     group, ungroup,
-    execCommand, clearError,
+    execCommand, clearError, removeModule,
     commit, undo, redo, revert,
     serialize, load,
   }

@@ -536,6 +536,14 @@ also works offline). A module that can't be loaded, or that is blocked, becomes
 a silent **placeholder** that keeps its params and wires, so nothing in the
 patch is lost.
 
+To remove a module from the patch, open the Libraries page and press
+**Remove** next to it under "In this patch". Its nodes stay where they are:
+a worklet's nodes become placeholders, marked "module removed", and an
+abstraction's groups keep working (only its definition goes, so new ones can't
+be created). Undo brings the module back. Until those placeholders are deleted,
+their alias can't be used to import a different module, which might not have
+the same params.
+
 ## Help (`?`)
 
 Ending any command with `?` marks it as a help request:
