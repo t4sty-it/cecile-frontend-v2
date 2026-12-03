@@ -22,11 +22,11 @@ export function union<T>(a: IdSet<T>, b: IdSet<T>): IdSet<T> {
   return {...a, ...b}
 }
 
+// lookups by key: linear in the size of `src`, whatever the size of `sub`
 export function subtract<X, Y>(src: IdSet<X>, sub: IdSet<Y>): IdSet<X> {
-  const kSub = Object.keys(sub)
   return Object.fromEntries(
     Object.entries(src)
-      .filter(([k, _]) => !kSub.includes(k))
+      .filter(([k, _]) => !Object.hasOwn(sub, k))
     )
 }
 
@@ -35,7 +35,7 @@ export function valuesOf<T>(set: IdSet<T>): T[] {
 }
 
 export function valueOf<T>(set: IdSet<T>, id: string): T | null {
-  return set[id]?._value
+  return Object.hasOwn(set, id) ? set[id]._value : null
 }
 
 export function outerJoin<X, Y>(a: IdSet<X>, b: IdSet<Y>): IdSet<[X|null, Y|null]> {
@@ -61,9 +61,10 @@ export function outerJoin<X, Y>(a: IdSet<X>, b: IdSet<Y>): IdSet<[X|null, Y|null
 
 export function innerJoin<X, Y>(a: IdSet<X>, b: IdSet<Y>): IdSet<[X, Y]> {
   return Object.fromEntries(
-    Object.entries(outerJoin(a, b))
-      .filter(([_, {_value: value}]) => value[0] != null && value[1] != null)
-      .map(e => e as [string, SetEntry<[X, Y]>])
+    Object.entries(a).flatMap(([k, { _value: x }]) => {
+      const y = valueOf(b, k)
+      return x != null && y != null ? [[k, entryOf<[X, Y]>([x, y], k)]] : []
+    })
   )
 }
 
@@ -80,5 +81,5 @@ export function filter<T>(
 }
 
 export function length<T>(set: IdSet<T>): number {
-  return Object.entries(set).length
+  return Object.keys(set).length
 }
