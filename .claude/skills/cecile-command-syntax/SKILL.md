@@ -94,6 +94,14 @@ osc @frequency=440 @detune=n*10
 created batch) and `r` (random); a bare identifier is treated as a symbol
 value for string/option params (e.g. `@waveform=square`).
 
+Numbers (and parenthesized expressions) take a glued, case-insensitive unit
+suffix `ms s hz bpm %`, and notes `C4 Db7 F#2 C-1` (octave mandatory) are
+values too: `delay @time=40ms`, `quantizer @offset=C4+7`, `clock @bpm=500ms`,
+`3*osc @freq=(n*100)hz`. A literal is converted on the spot into the unit the
+param declares (`unit` in its `ParamData`; time, frequency and pitch all
+convert into each other); a param without one gets the number as written
+(`40ms` → 40, a note → its MIDI number). `%` is always ×0.01.
+
 ### Meta commands
 
 `#name arg1 arg2` dispatches to `src/lib/commands/meta/`, not the graph.

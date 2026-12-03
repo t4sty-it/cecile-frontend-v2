@@ -7,11 +7,11 @@ export const chorus: Node = {
   params: () => [
     { name: 'input', type: 'input', dataType: 'signal' },
     // LFO speed, in Hz
-    { name: 'rate', type: 'input', dataType: 'number', min: 0, max: 10, value: 0.5 },
+    { name: 'rate', type: 'input', dataType: 'number', unit: 'hz', min: 0, max: 10, value: 0.5 },
     // how far the delay swings around `delay`, in ms
-    { name: 'depth', type: 'input', dataType: 'number', min: 0, max: 20, value: 3 },
+    { name: 'depth', type: 'input', dataType: 'number', unit: 'ms', min: 0, max: 20, value: 3 },
     // center delay, in ms
-    { name: 'delay', type: 'input', dataType: 'number', min: 0, max: 50, value: 15 },
+    { name: 'delay', type: 'input', dataType: 'number', unit: 'ms', min: 0, max: 50, value: 15 },
     { name: 'feedback', type: 'input', dataType: 'number', min: -0.95, max: 0.95, value: 0 },
     { name: 'mix', type: 'input', dataType: 'number', min: 0, max: 1, value: 0.5 },
     {

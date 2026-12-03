@@ -7,6 +7,7 @@ export const clock: Node = {
 	params: () => [
 		{
 			name: 'bpm',
+			unit: 'bpm',
 			dataType: 'number',
 			type: 'input',
 			value: 120,

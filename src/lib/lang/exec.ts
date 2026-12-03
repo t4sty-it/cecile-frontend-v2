@@ -7,12 +7,21 @@ import * as g from '../graph';
 import * as s from '../set';
 import { isGroup, isPort, pinsOf } from "../group";
 import { Definition, HelpedCommand, MetaCommand, parse } from "./parser";
+import { convert, LiteralUnit, noteToMidi, ParamUnit } from "./units";
 
 type BaseTerm = {
     node: string | null,
     label: string | null,
-    params?: { name: string, value: ParamExpr }[]
+    params?: CmdParam[]
 }
+
+// `written` is the value's source text
+type CmdParam = { name: string, value: ParamExpr, written: string }
+
+const usesVariables = (e: ParamExpr): boolean =>
+  e.type == 'variable' ||
+  (e.type == 'binary' && (usesVariables(e.left) || usesVariables(e.right))) ||
+  (e.type == 'unit' && usesVariables(e.expr))
 
 // built by the grammar's Param rules
 export type ParamExpr =
@@ -20,17 +29,29 @@ export type ParamExpr =
   | { type: 'variable', name: 'n' | 'z' | 'r' }
   | { type: 'symbol', value: string }
   | { type: 'binary', op: '+' | '-' | '*' | '/' | '^', left: ParamExpr, right: ParamExpr }
+  | { type: 'unit', unit: Exclude<LiteralUnit, 'note'>, expr: ParamExpr }
+  | { type: 'note', letter: string, accidental: '#' | 'b' | null, octave: number }
 
 type ParamScope = { n: number, z: number, r: number }
 
-export function evalParamExpr(e: ParamExpr, scope: ParamScope): number | string {
+// `unit` is the one the param declares: literals with a unit are converted
+// into it on the spot, the rest is plain arithmetic (see ./units.ts)
+export function evalParamExpr(e: ParamExpr, scope: ParamScope, unit?: ParamUnit): number | string {
   switch (e.type) {
     case 'number': return e.value
     case 'variable': return scope[e.name]
     case 'symbol': return e.value
+    case 'note': return convert(noteToMidi(e.letter, e.accidental, e.octave), 'note', unit)
+    case 'unit': {
+      // the inner expression is in the literal's unit, not the param's
+      const v = evalParamExpr(e.expr, scope)
+      if (typeof v !== 'number')
+        throw new CommandError(`"${v}" can't have a unit`)
+      return convert(v, e.unit, unit)
+    }
     case 'binary': {
-      const l = evalParamExpr(e.left, scope)
-      const r = evalParamExpr(e.right, scope)
+      const l = evalParamExpr(e.left, scope, unit)
+      const r = evalParamExpr(e.right, scope, unit)
       if (typeof l !== 'number' || typeof r !== 'number')
         throw new CommandError(`"${typeof l === 'string' ? l : r}" can't be used in arithmetic`)
       switch (e.op) {
@@ -41,6 +62,17 @@ export function evalParamExpr(e: ParamExpr, scope: ParamScope): number | string 
         case '^': return Math.pow(l, r)
       }
     }
+  }
+}
+
+// a number param's value as typed into its field (`40ms`, `C4+7`, `220*2`),
+// in the param's unit; null when it isn't a number expression
+export function evalParamInput(text: string, unit?: ParamUnit): number | null {
+  try {
+    const v = evalParamExpr(parse(text, { startRule: 'ParamInput' }) as ParamExpr, { n: 1, z: 0, r: Math.random() }, unit)
+    return typeof v == 'number' && !Number.isNaN(v) ? v : null
+  } catch {
+    return null
   }
 }
 
@@ -314,22 +346,29 @@ export function execCreate(
       : params
   ]
 
-  const _toValuedParam: (cmdParam: {name: string, value: ParamExpr} | undefined, param: Param, idx: number) => Param =
-  (cmdParam, param, idx) => ({
-    ...param,
-    value: cmdParam
-      ? param.options
-        ? fuzzyFilter(
-            evalWithContext(cmdParam.value, {idx: idx}) + '',
-            param.options,
-            o => o.value + ''
-          )[0]?.value
-        : evalWithContext(cmdParam.value, {idx: idx})
-      : param.value
-  })
+  const _toValuedParam: (cmdParam: CmdParam | undefined, param: Param, idx: number) => Param =
+  (cmdParam, param, idx) => {
+    if (!cmdParam) return param
+    if (param.options) return {
+      ...param,
+      value: fuzzyFilter(
+        evalWithContext(cmdParam.value, {idx: idx}) + '',
+        param.options,
+        o => o.value + ''
+      )[0]?.value
+    }
 
-  const evalWithContext = (e: ParamExpr, ctx: {idx: number}) =>
-    evalParamExpr(e, { z: ctx.idx, n: ctx.idx + 1, r: Math.random() })
+    const { written: _, ...rest } = param
+    const value = evalWithContext(cmdParam.value, {idx: idx}, param.unit)
+    // the field shows what was written, unless it reads differently on each
+    // node of the batch (`n*10ms`): then it shows this node's own number
+    return typeof value == 'number' && !usesVariables(cmdParam.value)
+      ? { ...rest, value, written: cmdParam.written }
+      : { ...rest, value }
+  }
+
+  const evalWithContext = (e: ParamExpr, ctx: {idx: number}, unit?: ParamUnit) =>
+    evalParamExpr(e, { z: ctx.idx, n: ctx.idx + 1, r: Math.random() }, unit)
 
 
   return [...Array(cmd.quantity ?? 1).keys()]

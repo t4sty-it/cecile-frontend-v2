@@ -296,7 +296,7 @@ function peg$parse(input, options) {
   var peg$source = options.grammarSource;
 
 // @ts-ignore
-  var peg$startRuleFunctions = { Program: peg$parseProgram };
+  var peg$startRuleFunctions = { Program: peg$parseProgram, ParamInput: peg$parseParamInput };
 // @ts-ignore
   var peg$startRuleFunction = peg$parseProgram;
 
@@ -321,19 +321,27 @@ function peg$parse(input, options) {
   var peg$c17 = "n";
   var peg$c18 = "z";
   var peg$c19 = "r";
-  var peg$c20 = "{";
-  var peg$c21 = "}";
-  var peg$c22 = "$";
-  var peg$c23 = ":";
-  var peg$c24 = ".";
+  var peg$c20 = "ms";
+  var peg$c21 = "s";
+  var peg$c22 = "hz";
+  var peg$c23 = "bpm";
+  var peg$c24 = "%";
+  var peg$c25 = "b";
+  var peg$c26 = "{";
+  var peg$c27 = "}";
+  var peg$c28 = "$";
+  var peg$c29 = ":";
+  var peg$c30 = ".";
 
   var peg$r0 = /^[^? \t\n\r]/;
   var peg$r1 = /^[ ]/;
   var peg$r2 = /^[^ \n\r?]/;
-  var peg$r3 = /^[0-9]/;
-  var peg$r4 = /^[a-zA-Z_]/;
-  var peg$r5 = /^[a-zA-Z0-9_\-]/;
-  var peg$r6 = /^[ \t]/;
+  var peg$r3 = /^[a-gA-G]/;
+  var peg$r4 = /^[0-9]/;
+  var peg$r5 = /^[a-zA-Z_]/;
+  var peg$r6 = /^[a-zA-Z0-9_\-]/;
+  var peg$r7 = /^[a-zA-Z0-9_]/;
+  var peg$r8 = /^[ \t]/;
 
   var peg$e0 = peg$otherExpectation("newline");
   var peg$e1 = peg$literalExpectation("\r\n", false);
@@ -365,23 +373,33 @@ function peg$parse(input, options) {
   var peg$e27 = peg$literalExpectation("n", false);
   var peg$e28 = peg$literalExpectation("z", false);
   var peg$e29 = peg$literalExpectation("r", false);
-  var peg$e30 = peg$literalExpectation("{", false);
-  var peg$e31 = peg$literalExpectation("}", false);
-  var peg$e32 = peg$otherExpectation("selector");
-  var peg$e33 = peg$literalExpectation("$", false);
-  var peg$e34 = peg$otherExpectation("creator");
-  var peg$e35 = peg$otherExpectation("node definition");
-  var peg$e36 = peg$otherExpectation("label");
-  var peg$e37 = peg$literalExpectation(":", false);
-  var peg$e38 = peg$otherExpectation("float");
+  var peg$e30 = peg$otherExpectation("unit");
+  var peg$e31 = peg$literalExpectation("ms", true);
+  var peg$e32 = peg$literalExpectation("s", true);
+  var peg$e33 = peg$literalExpectation("hz", true);
+  var peg$e34 = peg$literalExpectation("bpm", true);
+  var peg$e35 = peg$literalExpectation("%", false);
+  var peg$e36 = peg$otherExpectation("note");
+  var peg$e37 = peg$classExpectation([["a", "g"], ["A", "G"]], false, false);
+  var peg$e38 = peg$literalExpectation("b", false);
   var peg$e39 = peg$classExpectation([["0", "9"]], false, false);
-  var peg$e40 = peg$literalExpectation(".", false);
-  var peg$e41 = peg$otherExpectation("integer");
-  var peg$e42 = peg$otherExpectation("identifier");
-  var peg$e43 = peg$classExpectation([["a", "z"], ["A", "Z"], "_"], false, false);
-  var peg$e44 = peg$classExpectation([["a", "z"], ["A", "Z"], ["0", "9"], "_", "-"], false, false);
-  var peg$e45 = peg$otherExpectation("whitespace");
-  var peg$e46 = peg$classExpectation([" ", "\t"], false, false);
+  var peg$e40 = peg$literalExpectation("{", false);
+  var peg$e41 = peg$literalExpectation("}", false);
+  var peg$e42 = peg$otherExpectation("selector");
+  var peg$e43 = peg$literalExpectation("$", false);
+  var peg$e44 = peg$otherExpectation("creator");
+  var peg$e45 = peg$otherExpectation("node definition");
+  var peg$e46 = peg$otherExpectation("label");
+  var peg$e47 = peg$literalExpectation(":", false);
+  var peg$e48 = peg$otherExpectation("float");
+  var peg$e49 = peg$literalExpectation(".", false);
+  var peg$e50 = peg$otherExpectation("integer");
+  var peg$e51 = peg$otherExpectation("identifier");
+  var peg$e52 = peg$classExpectation([["a", "z"], ["A", "Z"], "_"], false, false);
+  var peg$e53 = peg$classExpectation([["a", "z"], ["A", "Z"], ["0", "9"], "_", "-"], false, false);
+  var peg$e54 = peg$classExpectation([["a", "z"], ["A", "Z"], ["0", "9"], "_"], false, false);
+  var peg$e55 = peg$otherExpectation("whitespace");
+  var peg$e56 = peg$classExpectation([" ", "\t"], false, false);
 // @ts-ignore
 
   var peg$f0 = function(head, tail) {
@@ -481,8 +499,9 @@ function peg$parse(input, options) {
   };// @ts-ignore
 
   var peg$f10 = function(name, value) {
+  	// `written`: the value as typed, shown in the param's field
 // @ts-ignore
-  	return { name, value }
+  	return { name, value, written: text().replace(/^@[^=]*=\s*/, '') }
   };// @ts-ignore
 
   var peg$f11 = function(head, tail) {
@@ -500,23 +519,42 @@ function peg$parse(input, options) {
   	return tail.reduce((left, e) => ({ type: 'binary', op: '^', left, right: e[3] }), head)
   };// @ts-ignore
 
-  var peg$f14 = function(exp) {
+  var peg$f14 = function(exp, unit) {
 // @ts-ignore
-  	return exp
+  	return unit ? { type: 'unit', unit, expr: exp } : exp
   };// @ts-ignore
 
-  var peg$f15 = function(value) {// @ts-ignore
- return { type: 'number', value } };// @ts-ignore
+  var peg$f15 = function(value, unit) {
+// @ts-ignore
+  	const num = { type: 'number', value }
+// @ts-ignore
+  	return unit ? { type: 'unit', unit, expr: num } : num
+  };// @ts-ignore
 
   var peg$f16 = function(name) {// @ts-ignore
  return { type: 'variable', name } };// @ts-ignore
 
-  var peg$f17 = function(id) {
+  var peg$f17 = function(unit) {
+// @ts-ignore
+  	return unit.toLowerCase()
+  };// @ts-ignore
+
+  var peg$f18 = function(letter, accidental, octave) {
+// @ts-ignore
+  	return { type: 'note', letter, accidental, octave: parseInt(octave, 10) }
+  };// @ts-ignore
+
+  var peg$f19 = function(value) {
+// @ts-ignore
+  	return value
+  };// @ts-ignore
+
+  var peg$f20 = function(id) {
 // @ts-ignore
   	return { type: 'symbol', value: id }
   };// @ts-ignore
 
-  var peg$f18 = function(l) {
+  var peg$f21 = function(l) {
 // @ts-ignore
   	return {
 // @ts-ignore
@@ -524,7 +562,7 @@ function peg$parse(input, options) {
     }
   };// @ts-ignore
 
-  var peg$f19 = function(l) {
+  var peg$f22 = function(l) {
 // @ts-ignore
   	return {
 // @ts-ignore
@@ -532,7 +570,7 @@ function peg$parse(input, options) {
     }
   };// @ts-ignore
 
-  var peg$f20 = function(n) {
+  var peg$f23 = function(n) {
 // @ts-ignore
   	return {
 // @ts-ignore
@@ -542,7 +580,7 @@ function peg$parse(input, options) {
     }
   };// @ts-ignore
 
-  var peg$f21 = function(quantity, n) {
+  var peg$f24 = function(quantity, n) {
 // @ts-ignore
     if (!n.node) throw new Error('Expected a node type to create')
 // @ts-ignore
@@ -558,7 +596,7 @@ function peg$parse(input, options) {
     }
   };// @ts-ignore
 
-  var peg$f22 = function(node, label) {
+  var peg$f25 = function(node, label) {
 // @ts-ignore
   	return {
 // @ts-ignore
@@ -568,7 +606,7 @@ function peg$parse(input, options) {
     }
   };// @ts-ignore
 
-  var peg$f23 = function(label) {
+  var peg$f26 = function(label) {
 // @ts-ignore
   	return {
 // @ts-ignore
@@ -578,18 +616,18 @@ function peg$parse(input, options) {
     }
   };// @ts-ignore
 
-  var peg$f24 = function(id) {// @ts-ignore
+  var peg$f27 = function(id) {// @ts-ignore
  return id };// @ts-ignore
 
-  var peg$f25 = function() {
+  var peg$f28 = function() {
 // @ts-ignore
   	return parseFloat(text())
   };// @ts-ignore
 
-  var peg$f26 = function() {// @ts-ignore
+  var peg$f29 = function() {// @ts-ignore
  return parseInt(text(), 10); };// @ts-ignore
 
-  var peg$f27 = function() {// @ts-ignore
+  var peg$f30 = function() {// @ts-ignore
  return text() };
 // @ts-ignore
   var peg$currPos = 0;
@@ -859,7 +897,7 @@ peg$parseProgram() {
     var s0, s1, s2, s3, s4, s5, s6, s7;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 0;
+    var key = peg$currPos * 35 + 0;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -975,7 +1013,7 @@ peg$parseNewline() {
     var s0, s1, s2;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 1;
+    var key = peg$currPos * 35 + 1;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -1076,7 +1114,7 @@ peg$parseBlankLines() {
     var s0, s1, s2, s3, s4;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 2;
+    var key = peg$currPos * 35 + 2;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -1157,7 +1195,7 @@ peg$parseHelpedCommand() {
     var s0, s1, s2, s3;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 3;
+    var key = peg$currPos * 35 + 3;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -1232,7 +1270,7 @@ peg$parseMetaCommand() {
     var s0, s1, s2, s3, s4, s5, s6, s7, s8;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 4;
+    var key = peg$currPos * 35 + 4;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -1494,7 +1532,7 @@ peg$parseMetaArg() {
     var s0, s1, s2;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 5;
+    var key = peg$currPos * 35 + 5;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -1573,7 +1611,7 @@ peg$parseDefinition() {
     var s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 6;
+    var key = peg$currPos * 35 + 6;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -1770,7 +1808,7 @@ peg$parseBodyLine() {
     var s0;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 7;
+    var key = peg$currPos * 35 + 7;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -1805,7 +1843,7 @@ peg$parseCommand() {
     var s0, s1, s2, s3, s4, s5, s6, s7, s8;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 8;
+    var key = peg$currPos * 35 + 8;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -1925,7 +1963,7 @@ peg$parseTargetedConnector() {
     var s0, s1, s2, s3, s4, s5;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 9;
+    var key = peg$currPos * 35 + 9;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -1988,7 +2026,7 @@ peg$parseConnector() {
     var s0, s1;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 10;
+    var key = peg$currPos * 35 + 10;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -2083,7 +2121,7 @@ peg$parseParameterizedTerm() {
     var s0, s1, s2, s3;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 11;
+    var key = peg$currPos * 35 + 11;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -2137,7 +2175,7 @@ peg$parseParamList() {
     var s0, s1, s2, s3, s4, s5;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 12;
+    var key = peg$currPos * 35 + 12;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -2227,7 +2265,7 @@ peg$parseParam() {
     var s0, s1, s2, s3, s4, s5, s6;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 13;
+    var key = peg$currPos * 35 + 13;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -2347,7 +2385,7 @@ peg$parseParamExpression() {
     var s0, s1, s2, s3, s4, s5, s6, s7;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 14;
+    var key = peg$currPos * 35 + 14;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -2528,7 +2566,7 @@ peg$parseParamTerm() {
     var s0, s1, s2, s3, s4, s5, s6, s7;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 15;
+    var key = peg$currPos * 35 + 15;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -2709,7 +2747,7 @@ peg$parseParamExp() {
     var s0, s1, s2, s3, s4, s5, s6, s7;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 16;
+    var key = peg$currPos * 35 + 16;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -2855,10 +2893,10 @@ peg$parseParamExp() {
   function // @ts-ignore
 peg$parseParamFactor() {
 // @ts-ignore
-    var s0, s1, s2, s3, s4, s5;
+    var s0, s1, s2, s3, s4, s5, s6;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 17;
+    var key = peg$currPos * 35 + 17;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -2914,9 +2952,16 @@ peg$parseParamFactor() {
 // @ts-ignore
         if (s5 !== peg$FAILED) {
 // @ts-ignore
+          s6 = peg$parseUnit();
+// @ts-ignore
+          if (s6 === peg$FAILED) {
+// @ts-ignore
+            s6 = null;
+          }
+// @ts-ignore
           peg$savedPos = s0;
 // @ts-ignore
-          s0 = peg$f14(s3);
+          s0 = peg$f14(s3, s6);
 // @ts-ignore
         } else {
 // @ts-ignore
@@ -2964,10 +3009,544 @@ peg$parseParamFactor() {
   function // @ts-ignore
 peg$parseParamValue() {
 // @ts-ignore
-    var s0, s1;
+    var s0, s1, s2, s3;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 18;
+    var key = peg$currPos * 35 + 18;
+// @ts-ignore
+    var cached = peg$resultsCache[key];
+
+// @ts-ignore
+    if (cached) {
+// @ts-ignore
+      peg$currPos = cached.nextPos;
+
+// @ts-ignore
+      return cached.result;
+    }
+
+// @ts-ignore
+    s0 = peg$parseNote();
+// @ts-ignore
+    if (s0 === peg$FAILED) {
+// @ts-ignore
+      s0 = peg$currPos;
+// @ts-ignore
+      s1 = peg$parseFloat();
+// @ts-ignore
+      if (s1 === peg$FAILED) {
+// @ts-ignore
+        s1 = peg$parseInteger();
+      }
+// @ts-ignore
+      if (s1 !== peg$FAILED) {
+// @ts-ignore
+        s2 = peg$parseUnit();
+// @ts-ignore
+        if (s2 === peg$FAILED) {
+// @ts-ignore
+          s2 = null;
+        }
+// @ts-ignore
+        peg$savedPos = s0;
+// @ts-ignore
+        s0 = peg$f15(s1, s2);
+// @ts-ignore
+      } else {
+// @ts-ignore
+        peg$currPos = s0;
+// @ts-ignore
+        s0 = peg$FAILED;
+      }
+// @ts-ignore
+      if (s0 === peg$FAILED) {
+// @ts-ignore
+        s0 = peg$currPos;
+// @ts-ignore
+        if (input.charCodeAt(peg$currPos) === 110) {
+// @ts-ignore
+          s1 = peg$c17;
+// @ts-ignore
+          peg$currPos++;
+// @ts-ignore
+        } else {
+// @ts-ignore
+          s1 = peg$FAILED;
+// @ts-ignore
+          if (peg$silentFails === 0) { peg$fail(peg$e27); }
+        }
+// @ts-ignore
+        if (s1 === peg$FAILED) {
+// @ts-ignore
+          if (input.charCodeAt(peg$currPos) === 122) {
+// @ts-ignore
+            s1 = peg$c18;
+// @ts-ignore
+            peg$currPos++;
+// @ts-ignore
+          } else {
+// @ts-ignore
+            s1 = peg$FAILED;
+// @ts-ignore
+            if (peg$silentFails === 0) { peg$fail(peg$e28); }
+          }
+// @ts-ignore
+          if (s1 === peg$FAILED) {
+// @ts-ignore
+            if (input.charCodeAt(peg$currPos) === 114) {
+// @ts-ignore
+              s1 = peg$c19;
+// @ts-ignore
+              peg$currPos++;
+// @ts-ignore
+            } else {
+// @ts-ignore
+              s1 = peg$FAILED;
+// @ts-ignore
+              if (peg$silentFails === 0) { peg$fail(peg$e29); }
+            }
+          }
+        }
+// @ts-ignore
+        if (s1 !== peg$FAILED) {
+// @ts-ignore
+          s2 = peg$currPos;
+// @ts-ignore
+          peg$silentFails++;
+// @ts-ignore
+          s3 = peg$parseIdentifierChar();
+// @ts-ignore
+          peg$silentFails--;
+// @ts-ignore
+          if (s3 === peg$FAILED) {
+// @ts-ignore
+            s2 = undefined;
+// @ts-ignore
+          } else {
+// @ts-ignore
+            peg$currPos = s2;
+// @ts-ignore
+            s2 = peg$FAILED;
+          }
+// @ts-ignore
+          if (s2 !== peg$FAILED) {
+// @ts-ignore
+            peg$savedPos = s0;
+// @ts-ignore
+            s0 = peg$f16(s1);
+// @ts-ignore
+          } else {
+// @ts-ignore
+            peg$currPos = s0;
+// @ts-ignore
+            s0 = peg$FAILED;
+          }
+// @ts-ignore
+        } else {
+// @ts-ignore
+          peg$currPos = s0;
+// @ts-ignore
+          s0 = peg$FAILED;
+        }
+      }
+    }
+
+// @ts-ignore
+    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
+
+// @ts-ignore
+    return s0;
+  }
+
+// @ts-ignore
+  function // @ts-ignore
+peg$parseUnit() {
+// @ts-ignore
+    var s0, s1, s2, s3;
+
+// @ts-ignore
+    var key = peg$currPos * 35 + 19;
+// @ts-ignore
+    var cached = peg$resultsCache[key];
+
+// @ts-ignore
+    if (cached) {
+// @ts-ignore
+      peg$currPos = cached.nextPos;
+
+// @ts-ignore
+      return cached.result;
+    }
+
+// @ts-ignore
+    peg$silentFails++;
+// @ts-ignore
+    s0 = peg$currPos;
+// @ts-ignore
+    if (input.substr(peg$currPos, 2).toLowerCase() === peg$c20) {
+// @ts-ignore
+      s1 = input.substr(peg$currPos, 2);
+// @ts-ignore
+      peg$currPos += 2;
+// @ts-ignore
+    } else {
+// @ts-ignore
+      s1 = peg$FAILED;
+// @ts-ignore
+      if (peg$silentFails === 0) { peg$fail(peg$e31); }
+    }
+// @ts-ignore
+    if (s1 === peg$FAILED) {
+// @ts-ignore
+      if (input.substr(peg$currPos, 1).toLowerCase() === peg$c21) {
+// @ts-ignore
+        s1 = input.charAt(peg$currPos);
+// @ts-ignore
+        peg$currPos++;
+// @ts-ignore
+      } else {
+// @ts-ignore
+        s1 = peg$FAILED;
+// @ts-ignore
+        if (peg$silentFails === 0) { peg$fail(peg$e32); }
+      }
+// @ts-ignore
+      if (s1 === peg$FAILED) {
+// @ts-ignore
+        if (input.substr(peg$currPos, 2).toLowerCase() === peg$c22) {
+// @ts-ignore
+          s1 = input.substr(peg$currPos, 2);
+// @ts-ignore
+          peg$currPos += 2;
+// @ts-ignore
+        } else {
+// @ts-ignore
+          s1 = peg$FAILED;
+// @ts-ignore
+          if (peg$silentFails === 0) { peg$fail(peg$e33); }
+        }
+// @ts-ignore
+        if (s1 === peg$FAILED) {
+// @ts-ignore
+          if (input.substr(peg$currPos, 3).toLowerCase() === peg$c23) {
+// @ts-ignore
+            s1 = input.substr(peg$currPos, 3);
+// @ts-ignore
+            peg$currPos += 3;
+// @ts-ignore
+          } else {
+// @ts-ignore
+            s1 = peg$FAILED;
+// @ts-ignore
+            if (peg$silentFails === 0) { peg$fail(peg$e34); }
+          }
+// @ts-ignore
+          if (s1 === peg$FAILED) {
+// @ts-ignore
+            if (input.charCodeAt(peg$currPos) === 37) {
+// @ts-ignore
+              s1 = peg$c24;
+// @ts-ignore
+              peg$currPos++;
+// @ts-ignore
+            } else {
+// @ts-ignore
+              s1 = peg$FAILED;
+// @ts-ignore
+              if (peg$silentFails === 0) { peg$fail(peg$e35); }
+            }
+          }
+        }
+      }
+    }
+// @ts-ignore
+    if (s1 !== peg$FAILED) {
+// @ts-ignore
+      s2 = peg$currPos;
+// @ts-ignore
+      peg$silentFails++;
+// @ts-ignore
+      s3 = peg$parseIdentifierChar();
+// @ts-ignore
+      peg$silentFails--;
+// @ts-ignore
+      if (s3 === peg$FAILED) {
+// @ts-ignore
+        s2 = undefined;
+// @ts-ignore
+      } else {
+// @ts-ignore
+        peg$currPos = s2;
+// @ts-ignore
+        s2 = peg$FAILED;
+      }
+// @ts-ignore
+      if (s2 !== peg$FAILED) {
+// @ts-ignore
+        peg$savedPos = s0;
+// @ts-ignore
+        s0 = peg$f17(s1);
+// @ts-ignore
+      } else {
+// @ts-ignore
+        peg$currPos = s0;
+// @ts-ignore
+        s0 = peg$FAILED;
+      }
+// @ts-ignore
+    } else {
+// @ts-ignore
+      peg$currPos = s0;
+// @ts-ignore
+      s0 = peg$FAILED;
+    }
+// @ts-ignore
+    peg$silentFails--;
+// @ts-ignore
+    if (s0 === peg$FAILED) {
+// @ts-ignore
+      s1 = peg$FAILED;
+// @ts-ignore
+      if (peg$silentFails === 0) { peg$fail(peg$e30); }
+    }
+
+// @ts-ignore
+    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
+
+// @ts-ignore
+    return s0;
+  }
+
+// @ts-ignore
+  function // @ts-ignore
+peg$parseNote() {
+// @ts-ignore
+    var s0, s1, s2, s3, s4, s5, s6, s7;
+
+// @ts-ignore
+    var key = peg$currPos * 35 + 20;
+// @ts-ignore
+    var cached = peg$resultsCache[key];
+
+// @ts-ignore
+    if (cached) {
+// @ts-ignore
+      peg$currPos = cached.nextPos;
+
+// @ts-ignore
+      return cached.result;
+    }
+
+// @ts-ignore
+    peg$silentFails++;
+// @ts-ignore
+    s0 = peg$currPos;
+// @ts-ignore
+    if (peg$r3.test(input.charAt(peg$currPos))) {
+// @ts-ignore
+      s1 = input.charAt(peg$currPos);
+// @ts-ignore
+      peg$currPos++;
+// @ts-ignore
+    } else {
+// @ts-ignore
+      s1 = peg$FAILED;
+// @ts-ignore
+      if (peg$silentFails === 0) { peg$fail(peg$e37); }
+    }
+// @ts-ignore
+    if (s1 !== peg$FAILED) {
+// @ts-ignore
+      if (input.charCodeAt(peg$currPos) === 35) {
+// @ts-ignore
+        s2 = peg$c4;
+// @ts-ignore
+        peg$currPos++;
+// @ts-ignore
+      } else {
+// @ts-ignore
+        s2 = peg$FAILED;
+// @ts-ignore
+        if (peg$silentFails === 0) { peg$fail(peg$e5); }
+      }
+// @ts-ignore
+      if (s2 === peg$FAILED) {
+// @ts-ignore
+        if (input.charCodeAt(peg$currPos) === 98) {
+// @ts-ignore
+          s2 = peg$c25;
+// @ts-ignore
+          peg$currPos++;
+// @ts-ignore
+        } else {
+// @ts-ignore
+          s2 = peg$FAILED;
+// @ts-ignore
+          if (peg$silentFails === 0) { peg$fail(peg$e38); }
+        }
+      }
+// @ts-ignore
+      if (s2 === peg$FAILED) {
+// @ts-ignore
+        s2 = null;
+      }
+// @ts-ignore
+      s3 = peg$currPos;
+// @ts-ignore
+      s4 = peg$currPos;
+// @ts-ignore
+      if (input.charCodeAt(peg$currPos) === 45) {
+// @ts-ignore
+        s5 = peg$c13;
+// @ts-ignore
+        peg$currPos++;
+// @ts-ignore
+      } else {
+// @ts-ignore
+        s5 = peg$FAILED;
+// @ts-ignore
+        if (peg$silentFails === 0) { peg$fail(peg$e20); }
+      }
+// @ts-ignore
+      if (s5 === peg$FAILED) {
+// @ts-ignore
+        s5 = null;
+      }
+// @ts-ignore
+      s6 = [];
+// @ts-ignore
+      if (peg$r4.test(input.charAt(peg$currPos))) {
+// @ts-ignore
+        s7 = input.charAt(peg$currPos);
+// @ts-ignore
+        peg$currPos++;
+// @ts-ignore
+      } else {
+// @ts-ignore
+        s7 = peg$FAILED;
+// @ts-ignore
+        if (peg$silentFails === 0) { peg$fail(peg$e39); }
+      }
+// @ts-ignore
+      if (s7 !== peg$FAILED) {
+// @ts-ignore
+        while (s7 !== peg$FAILED) {
+// @ts-ignore
+          s6.push(s7);
+// @ts-ignore
+          if (peg$r4.test(input.charAt(peg$currPos))) {
+// @ts-ignore
+            s7 = input.charAt(peg$currPos);
+// @ts-ignore
+            peg$currPos++;
+// @ts-ignore
+          } else {
+// @ts-ignore
+            s7 = peg$FAILED;
+// @ts-ignore
+            if (peg$silentFails === 0) { peg$fail(peg$e39); }
+          }
+        }
+// @ts-ignore
+      } else {
+// @ts-ignore
+        s6 = peg$FAILED;
+      }
+// @ts-ignore
+      if (s6 !== peg$FAILED) {
+// @ts-ignore
+        s5 = [s5, s6];
+// @ts-ignore
+        s4 = s5;
+// @ts-ignore
+      } else {
+// @ts-ignore
+        peg$currPos = s4;
+// @ts-ignore
+        s4 = peg$FAILED;
+      }
+// @ts-ignore
+      if (s4 !== peg$FAILED) {
+// @ts-ignore
+        s3 = input.substring(s3, peg$currPos);
+// @ts-ignore
+      } else {
+// @ts-ignore
+        s3 = s4;
+      }
+// @ts-ignore
+      if (s3 !== peg$FAILED) {
+// @ts-ignore
+        s4 = peg$currPos;
+// @ts-ignore
+        peg$silentFails++;
+// @ts-ignore
+        s5 = peg$parseIdentifierChar();
+// @ts-ignore
+        peg$silentFails--;
+// @ts-ignore
+        if (s5 === peg$FAILED) {
+// @ts-ignore
+          s4 = undefined;
+// @ts-ignore
+        } else {
+// @ts-ignore
+          peg$currPos = s4;
+// @ts-ignore
+          s4 = peg$FAILED;
+        }
+// @ts-ignore
+        if (s4 !== peg$FAILED) {
+// @ts-ignore
+          peg$savedPos = s0;
+// @ts-ignore
+          s0 = peg$f18(s1, s2, s3);
+// @ts-ignore
+        } else {
+// @ts-ignore
+          peg$currPos = s0;
+// @ts-ignore
+          s0 = peg$FAILED;
+        }
+// @ts-ignore
+      } else {
+// @ts-ignore
+        peg$currPos = s0;
+// @ts-ignore
+        s0 = peg$FAILED;
+      }
+// @ts-ignore
+    } else {
+// @ts-ignore
+      peg$currPos = s0;
+// @ts-ignore
+      s0 = peg$FAILED;
+    }
+// @ts-ignore
+    peg$silentFails--;
+// @ts-ignore
+    if (s0 === peg$FAILED) {
+// @ts-ignore
+      s1 = peg$FAILED;
+// @ts-ignore
+      if (peg$silentFails === 0) { peg$fail(peg$e36); }
+    }
+
+// @ts-ignore
+    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
+
+// @ts-ignore
+    return s0;
+  }
+
+// @ts-ignore
+  function // @ts-ignore
+peg$parseParamInput() {
+// @ts-ignore
+    var s0, s1, s2, s3;
+
+// @ts-ignore
+    var key = peg$currPos * 35 + 21;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -2983,79 +3562,28 @@ peg$parseParamValue() {
 // @ts-ignore
     s0 = peg$currPos;
 // @ts-ignore
-    s1 = peg$parseFloat();
+    s1 = peg$parse_();
 // @ts-ignore
-    if (s1 === peg$FAILED) {
+    s2 = peg$parseParamExpression();
 // @ts-ignore
-      s1 = peg$parseInteger();
+    if (s2 === peg$FAILED) {
+// @ts-ignore
+      s2 = peg$parseParamSymbol();
     }
 // @ts-ignore
-    if (s1 !== peg$FAILED) {
+    if (s2 !== peg$FAILED) {
+// @ts-ignore
+      s3 = peg$parse_();
 // @ts-ignore
       peg$savedPos = s0;
 // @ts-ignore
-      s1 = peg$f15(s1);
-    }
+      s0 = peg$f19(s2);
 // @ts-ignore
-    s0 = s1;
+    } else {
 // @ts-ignore
-    if (s0 === peg$FAILED) {
+      peg$currPos = s0;
 // @ts-ignore
-      s0 = peg$currPos;
-// @ts-ignore
-      if (input.charCodeAt(peg$currPos) === 110) {
-// @ts-ignore
-        s1 = peg$c17;
-// @ts-ignore
-        peg$currPos++;
-// @ts-ignore
-      } else {
-// @ts-ignore
-        s1 = peg$FAILED;
-// @ts-ignore
-        if (peg$silentFails === 0) { peg$fail(peg$e27); }
-      }
-// @ts-ignore
-      if (s1 === peg$FAILED) {
-// @ts-ignore
-        if (input.charCodeAt(peg$currPos) === 122) {
-// @ts-ignore
-          s1 = peg$c18;
-// @ts-ignore
-          peg$currPos++;
-// @ts-ignore
-        } else {
-// @ts-ignore
-          s1 = peg$FAILED;
-// @ts-ignore
-          if (peg$silentFails === 0) { peg$fail(peg$e28); }
-        }
-// @ts-ignore
-        if (s1 === peg$FAILED) {
-// @ts-ignore
-          if (input.charCodeAt(peg$currPos) === 114) {
-// @ts-ignore
-            s1 = peg$c19;
-// @ts-ignore
-            peg$currPos++;
-// @ts-ignore
-          } else {
-// @ts-ignore
-            s1 = peg$FAILED;
-// @ts-ignore
-            if (peg$silentFails === 0) { peg$fail(peg$e29); }
-          }
-        }
-      }
-// @ts-ignore
-      if (s1 !== peg$FAILED) {
-// @ts-ignore
-        peg$savedPos = s0;
-// @ts-ignore
-        s1 = peg$f16(s1);
-      }
-// @ts-ignore
-      s0 = s1;
+      s0 = peg$FAILED;
     }
 
 // @ts-ignore
@@ -3072,7 +3600,7 @@ peg$parseParamSymbol() {
     var s0, s1;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 19;
+    var key = peg$currPos * 35 + 22;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -3094,7 +3622,7 @@ peg$parseParamSymbol() {
 // @ts-ignore
       peg$savedPos = s0;
 // @ts-ignore
-      s1 = peg$f17(s1);
+      s1 = peg$f20(s1);
     }
 // @ts-ignore
     s0 = s1;
@@ -3113,7 +3641,7 @@ peg$parseTerm() {
     var s0;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 20;
+    var key = peg$currPos * 35 + 23;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -3148,7 +3676,7 @@ peg$parseInlet() {
     var s0, s1, s2, s3;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 21;
+    var key = peg$currPos * 35 + 24;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -3172,7 +3700,7 @@ peg$parseInlet() {
 // @ts-ignore
       if (input.charCodeAt(peg$currPos) === 123) {
 // @ts-ignore
-        s3 = peg$c20;
+        s3 = peg$c26;
 // @ts-ignore
         peg$currPos++;
 // @ts-ignore
@@ -3180,14 +3708,14 @@ peg$parseInlet() {
 // @ts-ignore
         s3 = peg$FAILED;
 // @ts-ignore
-        if (peg$silentFails === 0) { peg$fail(peg$e30); }
+        if (peg$silentFails === 0) { peg$fail(peg$e40); }
       }
 // @ts-ignore
       if (s3 !== peg$FAILED) {
 // @ts-ignore
         peg$savedPos = s0;
 // @ts-ignore
-        s0 = peg$f18(s1);
+        s0 = peg$f21(s1);
 // @ts-ignore
       } else {
 // @ts-ignore
@@ -3217,7 +3745,7 @@ peg$parseOutlet() {
     var s0, s1, s2, s3;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 22;
+    var key = peg$currPos * 35 + 25;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -3235,7 +3763,7 @@ peg$parseOutlet() {
 // @ts-ignore
     if (input.charCodeAt(peg$currPos) === 125) {
 // @ts-ignore
-      s1 = peg$c21;
+      s1 = peg$c27;
 // @ts-ignore
       peg$currPos++;
 // @ts-ignore
@@ -3243,7 +3771,7 @@ peg$parseOutlet() {
 // @ts-ignore
       s1 = peg$FAILED;
 // @ts-ignore
-      if (peg$silentFails === 0) { peg$fail(peg$e31); }
+      if (peg$silentFails === 0) { peg$fail(peg$e41); }
     }
 // @ts-ignore
     if (s1 !== peg$FAILED) {
@@ -3256,7 +3784,7 @@ peg$parseOutlet() {
 // @ts-ignore
         peg$savedPos = s0;
 // @ts-ignore
-        s0 = peg$f19(s3);
+        s0 = peg$f22(s3);
 // @ts-ignore
       } else {
 // @ts-ignore
@@ -3286,7 +3814,7 @@ peg$parseSelector() {
     var s0, s1, s2;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 23;
+    var key = peg$currPos * 35 + 26;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -3306,7 +3834,7 @@ peg$parseSelector() {
 // @ts-ignore
     if (input.charCodeAt(peg$currPos) === 36) {
 // @ts-ignore
-      s1 = peg$c22;
+      s1 = peg$c28;
 // @ts-ignore
       peg$currPos++;
 // @ts-ignore
@@ -3314,7 +3842,7 @@ peg$parseSelector() {
 // @ts-ignore
       s1 = peg$FAILED;
 // @ts-ignore
-      if (peg$silentFails === 0) { peg$fail(peg$e33); }
+      if (peg$silentFails === 0) { peg$fail(peg$e43); }
     }
 // @ts-ignore
     if (s1 !== peg$FAILED) {
@@ -3325,7 +3853,7 @@ peg$parseSelector() {
 // @ts-ignore
         peg$savedPos = s0;
 // @ts-ignore
-        s0 = peg$f20(s2);
+        s0 = peg$f23(s2);
 // @ts-ignore
       } else {
 // @ts-ignore
@@ -3347,7 +3875,7 @@ peg$parseSelector() {
 // @ts-ignore
       s1 = peg$FAILED;
 // @ts-ignore
-      if (peg$silentFails === 0) { peg$fail(peg$e32); }
+      if (peg$silentFails === 0) { peg$fail(peg$e42); }
     }
 
 // @ts-ignore
@@ -3364,7 +3892,7 @@ peg$parseCreator() {
     var s0, s1, s2, s3, s4, s5;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 24;
+    var key = peg$currPos * 35 + 27;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -3436,7 +3964,7 @@ peg$parseCreator() {
 // @ts-ignore
       peg$savedPos = s0;
 // @ts-ignore
-      s0 = peg$f21(s1, s2);
+      s0 = peg$f24(s1, s2);
 // @ts-ignore
     } else {
 // @ts-ignore
@@ -3451,7 +3979,7 @@ peg$parseCreator() {
 // @ts-ignore
       s1 = peg$FAILED;
 // @ts-ignore
-      if (peg$silentFails === 0) { peg$fail(peg$e34); }
+      if (peg$silentFails === 0) { peg$fail(peg$e44); }
     }
 
 // @ts-ignore
@@ -3468,7 +3996,7 @@ peg$parseNodeDefinition() {
     var s0, s1, s2;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 25;
+    var key = peg$currPos * 35 + 28;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -3499,7 +4027,7 @@ peg$parseNodeDefinition() {
 // @ts-ignore
       peg$savedPos = s0;
 // @ts-ignore
-      s0 = peg$f22(s1, s2);
+      s0 = peg$f25(s1, s2);
 // @ts-ignore
     } else {
 // @ts-ignore
@@ -3518,7 +4046,7 @@ peg$parseNodeDefinition() {
 // @ts-ignore
         peg$savedPos = s0;
 // @ts-ignore
-        s1 = peg$f23(s1);
+        s1 = peg$f26(s1);
       }
 // @ts-ignore
       s0 = s1;
@@ -3530,7 +4058,7 @@ peg$parseNodeDefinition() {
 // @ts-ignore
       s1 = peg$FAILED;
 // @ts-ignore
-      if (peg$silentFails === 0) { peg$fail(peg$e35); }
+      if (peg$silentFails === 0) { peg$fail(peg$e45); }
     }
 
 // @ts-ignore
@@ -3547,7 +4075,7 @@ peg$parseLabel() {
     var s0, s1, s2;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 26;
+    var key = peg$currPos * 35 + 29;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -3567,7 +4095,7 @@ peg$parseLabel() {
 // @ts-ignore
     if (input.charCodeAt(peg$currPos) === 58) {
 // @ts-ignore
-      s1 = peg$c23;
+      s1 = peg$c29;
 // @ts-ignore
       peg$currPos++;
 // @ts-ignore
@@ -3575,7 +4103,7 @@ peg$parseLabel() {
 // @ts-ignore
       s1 = peg$FAILED;
 // @ts-ignore
-      if (peg$silentFails === 0) { peg$fail(peg$e37); }
+      if (peg$silentFails === 0) { peg$fail(peg$e47); }
     }
 // @ts-ignore
     if (s1 !== peg$FAILED) {
@@ -3586,7 +4114,7 @@ peg$parseLabel() {
 // @ts-ignore
         peg$savedPos = s0;
 // @ts-ignore
-        s0 = peg$f24(s2);
+        s0 = peg$f27(s2);
 // @ts-ignore
       } else {
 // @ts-ignore
@@ -3608,7 +4136,7 @@ peg$parseLabel() {
 // @ts-ignore
       s1 = peg$FAILED;
 // @ts-ignore
-      if (peg$silentFails === 0) { peg$fail(peg$e36); }
+      if (peg$silentFails === 0) { peg$fail(peg$e46); }
     }
 
 // @ts-ignore
@@ -3625,7 +4153,7 @@ peg$parseFloat() {
     var s0, s1, s2, s3, s4, s5;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 27;
+    var key = peg$currPos * 35 + 30;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -3663,7 +4191,7 @@ peg$parseFloat() {
 // @ts-ignore
     s2 = [];
 // @ts-ignore
-    if (peg$r3.test(input.charAt(peg$currPos))) {
+    if (peg$r4.test(input.charAt(peg$currPos))) {
 // @ts-ignore
       s3 = input.charAt(peg$currPos);
 // @ts-ignore
@@ -3680,7 +4208,7 @@ peg$parseFloat() {
 // @ts-ignore
       s2.push(s3);
 // @ts-ignore
-      if (peg$r3.test(input.charAt(peg$currPos))) {
+      if (peg$r4.test(input.charAt(peg$currPos))) {
 // @ts-ignore
         s3 = input.charAt(peg$currPos);
 // @ts-ignore
@@ -3696,7 +4224,7 @@ peg$parseFloat() {
 // @ts-ignore
     if (input.charCodeAt(peg$currPos) === 46) {
 // @ts-ignore
-      s3 = peg$c24;
+      s3 = peg$c30;
 // @ts-ignore
       peg$currPos++;
 // @ts-ignore
@@ -3704,14 +4232,14 @@ peg$parseFloat() {
 // @ts-ignore
       s3 = peg$FAILED;
 // @ts-ignore
-      if (peg$silentFails === 0) { peg$fail(peg$e40); }
+      if (peg$silentFails === 0) { peg$fail(peg$e49); }
     }
 // @ts-ignore
     if (s3 !== peg$FAILED) {
 // @ts-ignore
       s4 = [];
 // @ts-ignore
-      if (peg$r3.test(input.charAt(peg$currPos))) {
+      if (peg$r4.test(input.charAt(peg$currPos))) {
 // @ts-ignore
         s5 = input.charAt(peg$currPos);
 // @ts-ignore
@@ -3728,7 +4256,7 @@ peg$parseFloat() {
 // @ts-ignore
         s4.push(s5);
 // @ts-ignore
-        if (peg$r3.test(input.charAt(peg$currPos))) {
+        if (peg$r4.test(input.charAt(peg$currPos))) {
 // @ts-ignore
           s5 = input.charAt(peg$currPos);
 // @ts-ignore
@@ -3744,7 +4272,7 @@ peg$parseFloat() {
 // @ts-ignore
       peg$savedPos = s0;
 // @ts-ignore
-      s0 = peg$f25();
+      s0 = peg$f28();
 // @ts-ignore
     } else {
 // @ts-ignore
@@ -3759,7 +4287,7 @@ peg$parseFloat() {
 // @ts-ignore
       s1 = peg$FAILED;
 // @ts-ignore
-      if (peg$silentFails === 0) { peg$fail(peg$e38); }
+      if (peg$silentFails === 0) { peg$fail(peg$e48); }
     }
 
 // @ts-ignore
@@ -3776,7 +4304,7 @@ peg$parseInteger() {
     var s0, s1, s2, s3;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 28;
+    var key = peg$currPos * 35 + 31;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -3798,7 +4326,7 @@ peg$parseInteger() {
 // @ts-ignore
     s2 = [];
 // @ts-ignore
-    if (peg$r3.test(input.charAt(peg$currPos))) {
+    if (peg$r4.test(input.charAt(peg$currPos))) {
 // @ts-ignore
       s3 = input.charAt(peg$currPos);
 // @ts-ignore
@@ -3817,7 +4345,7 @@ peg$parseInteger() {
 // @ts-ignore
         s2.push(s3);
 // @ts-ignore
-        if (peg$r3.test(input.charAt(peg$currPos))) {
+        if (peg$r4.test(input.charAt(peg$currPos))) {
 // @ts-ignore
           s3 = input.charAt(peg$currPos);
 // @ts-ignore
@@ -3840,7 +4368,7 @@ peg$parseInteger() {
 // @ts-ignore
       peg$savedPos = s0;
 // @ts-ignore
-      s0 = peg$f26();
+      s0 = peg$f29();
 // @ts-ignore
     } else {
 // @ts-ignore
@@ -3855,7 +4383,7 @@ peg$parseInteger() {
 // @ts-ignore
       s1 = peg$FAILED;
 // @ts-ignore
-      if (peg$silentFails === 0) { peg$fail(peg$e41); }
+      if (peg$silentFails === 0) { peg$fail(peg$e50); }
     }
 
 // @ts-ignore
@@ -3872,7 +4400,7 @@ peg$parseIdentifier() {
     var s0, s1, s2, s3;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 29;
+    var key = peg$currPos * 35 + 32;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -3890,7 +4418,7 @@ peg$parseIdentifier() {
 // @ts-ignore
     s0 = peg$currPos;
 // @ts-ignore
-    if (peg$r4.test(input.charAt(peg$currPos))) {
+    if (peg$r5.test(input.charAt(peg$currPos))) {
 // @ts-ignore
       s1 = input.charAt(peg$currPos);
 // @ts-ignore
@@ -3900,14 +4428,14 @@ peg$parseIdentifier() {
 // @ts-ignore
       s1 = peg$FAILED;
 // @ts-ignore
-      if (peg$silentFails === 0) { peg$fail(peg$e43); }
+      if (peg$silentFails === 0) { peg$fail(peg$e52); }
     }
 // @ts-ignore
     if (s1 !== peg$FAILED) {
 // @ts-ignore
       s2 = [];
 // @ts-ignore
-      if (peg$r5.test(input.charAt(peg$currPos))) {
+      if (peg$r6.test(input.charAt(peg$currPos))) {
 // @ts-ignore
         s3 = input.charAt(peg$currPos);
 // @ts-ignore
@@ -3917,14 +4445,14 @@ peg$parseIdentifier() {
 // @ts-ignore
         s3 = peg$FAILED;
 // @ts-ignore
-        if (peg$silentFails === 0) { peg$fail(peg$e44); }
+        if (peg$silentFails === 0) { peg$fail(peg$e53); }
       }
 // @ts-ignore
       while (s3 !== peg$FAILED) {
 // @ts-ignore
         s2.push(s3);
 // @ts-ignore
-        if (peg$r5.test(input.charAt(peg$currPos))) {
+        if (peg$r6.test(input.charAt(peg$currPos))) {
 // @ts-ignore
           s3 = input.charAt(peg$currPos);
 // @ts-ignore
@@ -3934,13 +4462,13 @@ peg$parseIdentifier() {
 // @ts-ignore
           s3 = peg$FAILED;
 // @ts-ignore
-          if (peg$silentFails === 0) { peg$fail(peg$e44); }
+          if (peg$silentFails === 0) { peg$fail(peg$e53); }
         }
       }
 // @ts-ignore
       peg$savedPos = s0;
 // @ts-ignore
-      s0 = peg$f27();
+      s0 = peg$f30();
 // @ts-ignore
     } else {
 // @ts-ignore
@@ -3955,7 +4483,48 @@ peg$parseIdentifier() {
 // @ts-ignore
       s1 = peg$FAILED;
 // @ts-ignore
-      if (peg$silentFails === 0) { peg$fail(peg$e42); }
+      if (peg$silentFails === 0) { peg$fail(peg$e51); }
+    }
+
+// @ts-ignore
+    peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
+
+// @ts-ignore
+    return s0;
+  }
+
+// @ts-ignore
+  function // @ts-ignore
+peg$parseIdentifierChar() {
+// @ts-ignore
+    var s0;
+
+// @ts-ignore
+    var key = peg$currPos * 35 + 33;
+// @ts-ignore
+    var cached = peg$resultsCache[key];
+
+// @ts-ignore
+    if (cached) {
+// @ts-ignore
+      peg$currPos = cached.nextPos;
+
+// @ts-ignore
+      return cached.result;
+    }
+
+// @ts-ignore
+    if (peg$r7.test(input.charAt(peg$currPos))) {
+// @ts-ignore
+      s0 = input.charAt(peg$currPos);
+// @ts-ignore
+      peg$currPos++;
+// @ts-ignore
+    } else {
+// @ts-ignore
+      s0 = peg$FAILED;
+// @ts-ignore
+      if (peg$silentFails === 0) { peg$fail(peg$e54); }
     }
 
 // @ts-ignore
@@ -3972,7 +4541,7 @@ peg$parse_() {
     var s0, s1;
 
 // @ts-ignore
-    var key = peg$currPos * 31 + 30;
+    var key = peg$currPos * 35 + 34;
 // @ts-ignore
     var cached = peg$resultsCache[key];
 
@@ -3990,7 +4559,7 @@ peg$parse_() {
 // @ts-ignore
     s0 = [];
 // @ts-ignore
-    if (peg$r6.test(input.charAt(peg$currPos))) {
+    if (peg$r8.test(input.charAt(peg$currPos))) {
 // @ts-ignore
       s1 = input.charAt(peg$currPos);
 // @ts-ignore
@@ -4000,14 +4569,14 @@ peg$parse_() {
 // @ts-ignore
       s1 = peg$FAILED;
 // @ts-ignore
-      if (peg$silentFails === 0) { peg$fail(peg$e46); }
+      if (peg$silentFails === 0) { peg$fail(peg$e56); }
     }
 // @ts-ignore
     while (s1 !== peg$FAILED) {
 // @ts-ignore
       s0.push(s1);
 // @ts-ignore
-      if (peg$r6.test(input.charAt(peg$currPos))) {
+      if (peg$r8.test(input.charAt(peg$currPos))) {
 // @ts-ignore
         s1 = input.charAt(peg$currPos);
 // @ts-ignore
@@ -4017,7 +4586,7 @@ peg$parse_() {
 // @ts-ignore
         s1 = peg$FAILED;
 // @ts-ignore
-        if (peg$silentFails === 0) { peg$fail(peg$e46); }
+        if (peg$silentFails === 0) { peg$fail(peg$e56); }
       }
     }
 // @ts-ignore
@@ -4025,7 +4594,7 @@ peg$parse_() {
 // @ts-ignore
     s1 = peg$FAILED;
 // @ts-ignore
-    if (peg$silentFails === 0) { peg$fail(peg$e45); }
+    if (peg$silentFails === 0) { peg$fail(peg$e55); }
 
 // @ts-ignore
     peg$resultsCache[key] = { nextPos: peg$currPos, result: s0 };
@@ -4144,7 +4713,7 @@ peggyParser.SyntaxError.prototype.name = "PeggySyntaxError";
 
 export interface ParseOptions {
   filename?: string;
-  startRule?: "Program";
+  startRule?: "Program" | "ParamInput";
   tracer?: any;
   [key: string]: any;
 }
@@ -4152,7 +4721,8 @@ export type ParseFunction = <Options extends ParseOptions>(
     input: string,
     options?: Options
   ) => Options extends { startRule: infer StartRule } ?
-    StartRule extends "Program" ? Program : Program
+    StartRule extends "Program" ? Program :
+    StartRule extends "ParamInput" ? ParamInput : Program
     : Program;
 export const parse: ParseFunction = peggyParser.parse;
 
@@ -4183,14 +4753,39 @@ export type Connector = {
 };
 export type ParameterizedTerm = Term & { params: ParamList | null };
 export type ParamList = [Param, ...Param[]];
-export type Param = { name: Identifier; value: ParamExpression | ParamSymbol };
+export type Param = {
+  name: Identifier;
+  value: ParamExpression | ParamSymbol;
+  written: string;
+};
 export type ParamExpression = [_, "+" | "-", _, ParamTerm];
 export type ParamTerm = [_, "*" | "/", _, ParamExp];
 export type ParamExp = [_, "^", _, ParamFactor];
-export type ParamFactor = ParamExpression | ParamValue;
+export type ParamFactor =
+  | (
+      | ParamExpression
+      | { type: string; unit: NonNullable<Unit | null>; expr: ParamExpression }
+    )
+  | ParamValue;
 export type ParamValue =
-  | { type: "number"; value: Float | Integer }
+  | Note
+  | (
+      | { type: string; value: Float | Integer }
+      | {
+          type: string;
+          unit: NonNullable<Unit | null>;
+          expr: { type: string; value: Float | Integer };
+        }
+    )
   | { type: "variable"; name: "n" | "z" | "r" };
+export type Unit = string;
+export type Note = {
+  type: "note";
+  letter: string;
+  accidental: ("#" | "b") | null;
+  octave: number;
+};
+export type ParamInput = ParamExpression | ParamSymbol;
 export type ParamSymbol = { type: "symbol"; value: Identifier };
 export type Term = Selector | Creator;
 export type Inlet = { inlet: Identifier };
@@ -4204,4 +4799,5 @@ export type Label = Identifier;
 export type Float = number;
 export type Integer = number;
 export type Identifier = string;
+export type IdentifierChar = string;
 export type _ = string[];

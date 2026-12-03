@@ -28,6 +28,7 @@ export const filter: Node = {
     
     {
       name: 'frequency',
+      unit: 'hz',
       dataType: 'number',
       type: 'input',
       value: 440,

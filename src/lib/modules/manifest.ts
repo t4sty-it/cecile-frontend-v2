@@ -1,5 +1,6 @@
 import { ParamData } from "@/data/Param"
 import { NodeCategory } from "@/lib/commands/node/node"
+import { isParamUnit, PARAM_UNITS, ParamUnit } from "@/lib/lang/units"
 
 // The `cecile` field of a module's package.json.
 //
@@ -66,7 +67,7 @@ export function parseManifest(data: unknown): Manifest {
 function parseParam(p: unknown, idx: number): ParamData {
   const where = `param ${idx + 1}`
   if (!isObject(p)) throw new ManifestError(`${where} is not an object`)
-  const { name, type, dataType, value, min, max, options } = p
+  const { name, type, dataType, value, min, max, options, unit } = p
   if (typeof name !== 'string' || !/^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(name))
     throw new ManifestError(`${where}: "name" must be an identifier`)
 
@@ -74,6 +75,10 @@ function parseParam(p: unknown, idx: number): ParamData {
   const optNumber = (x: unknown, key: string) => {
     if (x !== undefined && typeof x !== 'number') fail(`"${key}" must be a number`)
     return x as number | undefined
+  }
+  const optUnit = (x: unknown) => {
+    if (x !== undefined && !isParamUnit(x)) fail(`"unit" must be one of ${PARAM_UNITS.join(", ")}`)
+    return x as ParamUnit | undefined
   }
   const defined = <T extends object>(o: T) =>
     Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T
@@ -90,6 +95,7 @@ function parseParam(p: unknown, idx: number): ParamData {
       value: optNumber(value, 'value') ?? 0,
       min: optNumber(min, 'min'),
       max: optNumber(max, 'max'),
+      unit: optUnit(unit),
     })
   }
 

@@ -193,7 +193,11 @@ Each entry of `params` is one row of the module:
 | `param` | `number` | A knob that can't be patched. |
 | `param` | `string` | A text field, or a dropdown with `options`: `[{ "value": "sin", "label": "Sine" }]`. |
 
-Numbers take an optional `value` (the default, else 0), `min` and `max`. Name the main inlet
+Numbers take an optional `value` (the default, else 0), `min` and `max`, and an optional
+`unit`: the one your processor expects the number in, among `ms`, `s`, `hz`, `bpm` and `midi`
+(note numbers). Values written with a unit (`40ms`, `C4`, `120bpm`) are converted into it, see
+[Units](language.md#units); without a `unit`, users' values reach you as written. The unit
+only applies to the knob value, not to signals patched into the param. Name the main inlet
 `input` and the main outlet `output`: connectors use those names when no inlet or outlet is
 given. Names follow the language's rules: letters, digits, `_` and `-`, not starting with a
 digit.

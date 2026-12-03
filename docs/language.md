@@ -330,10 +330,43 @@ oscillator @shape=saw          # sawtooth
 filter @shape=high             # highpass
 ```
 
-Known limitation: a symbol that starts with `n`, `z` or `r` is read as the
-corresponding variable and the command fails to parse (`@shape=notch` is
-rejected). Until this is fixed, abbreviate from a later letter, e.g.
-`@shape=otch` for `notch`.
+### Units
+
+A number can be followed, with no space in between, by a unit: `ms`, `s`,
+`hz`, `bpm` or `%` (upper or lower case). Notes are values too, written as a
+letter, an optional `#` or `b`, and an octave, which can't be left out:
+`C4`, `Db7`, `F#2`, `C-1`.
+
+```cecile
+delay @time=40ms
+quantizer @offset=C4
+clock @bpm=500ms
+```
+
+Each value is converted on the spot into the unit its param works in, and the
+rest of the expression is plain arithmetic on numbers. The quantizer's
+`offset` is in notes, so `@offset=C4+7` is a G4, while on an oscillator
+`@frequency=C4+7` is C4's frequency plus 7 Hz. A unit can also follow
+parentheses:
+
+```cecile
+3*oscillator @frequency=(n*100)hz
+```
+
+Times, frequencies, tempos and notes all convert into each other: a period
+is one over a frequency, so `clock @bpm=1s` is 60 bpm and even
+`delay @time=A4` sets a delay of one period of a 440 Hz wave (about 2.3 ms).
+
+`%` is always a hundredth (`@mix=30%` is 0.3). A param that doesn't declare
+a unit takes the number as written: `40ms` is 40, and a note is its MIDI
+number (`C4` is 60).
+
+Units only apply to the values you set: a signal patched into a param is
+used as it is. A param's field on the canvas accepts the same values, in
+any unit: typing `C4` into an oscillator's `frequency` works, and the field
+keeps showing `C4` rather than the frequency it stands for. A value that
+differs on each module of a batch (`3*oscillator @frequency=(n*100)hz`)
+shows each module's own number instead.
 
 ## Groups
 

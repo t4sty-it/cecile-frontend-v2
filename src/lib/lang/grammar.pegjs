@@ -92,7 +92,8 @@ ParamList
 
 Param "param"
   = "@" name:Identifier _ "=" _ value:(ParamExpression / ParamSymbol) {
-  	return { name, value }
+  	// `written`: the value as typed, shown in the param's field
+  	return { name, value, written: text().replace(/^@[^=]*=\s*/, '') }
   }
 
 // param values are a small expression tree that exec.ts evaluates itself:
@@ -113,13 +114,37 @@ ParamExp "param exponential"
   }
 
 ParamFactor "param factor"
-  = "(" _ exp:ParamExpression _ ")" {
-  	return exp
+  = "(" _ exp:ParamExpression _ ")" unit:Unit? {
+  	return unit ? { type: 'unit', unit, expr: exp } : exp
   } / ParamValue
 
+// a unit or a note is glued to what it follows and must end the word, so
+// `40msx` or `C4b` fall through to ParamSymbol instead of half-matching
 ParamValue
-  = value:(Float / Integer) { return { type: 'number', value } }
-  / name:("n" / "z" / "r") { return { type: 'variable', name } }
+  = Note
+  / value:(Float / Integer) unit:Unit? {
+  	const num = { type: 'number', value }
+  	return unit ? { type: 'unit', unit, expr: num } : num
+  }
+  / name:("n" / "z" / "r") !IdentifierChar { return { type: 'variable', name } }
+
+Unit "unit"
+  = unit:("ms"i / "s"i / "hz"i / "bpm"i / "%") !IdentifierChar {
+  	return unit.toLowerCase()
+  }
+
+// the octave is mandatory, so `C-1` can only be a note (C alone isn't one)
+// and `C4-1` is C4 minus 1
+Note "note"
+  = letter:[a-gA-G] accidental:("#" / "b")? octave:$("-"? [0-9]+) !IdentifierChar {
+  	return { type: 'note', letter, accidental, octave: parseInt(octave, 10) }
+  }
+
+// a param value on its own, as typed into a param's field in the UI
+ParamInput
+  = _ value:(ParamExpression / ParamSymbol) _ {
+  	return value
+  }
 
 ParamSymbol
   = id:Identifier {
@@ -190,6 +215,10 @@ Integer "integer"
 
 Identifier "identifier"
   = [a-zA-Z_][a-zA-Z0-9_-]* { return text() }
+
+// no `-` here: `C4-1` and `n-1` are subtractions
+IdentifierChar
+  = [a-zA-Z0-9_]
 
 _ "whitespace"
   = [ \t]*

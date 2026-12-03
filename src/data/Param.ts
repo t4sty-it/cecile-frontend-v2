@@ -1,3 +1,5 @@
+import type { ParamUnit } from "@/lib/lang/units"
+
 type Id = {id: string}
 type ParentId = {parentId: string}
 
@@ -15,6 +17,12 @@ export interface ParamData {
   dynamicOptions?: 'midi-input-device' | 'audio-input-device'
   min?: number
   max?: number
+  // for numbers: the unit the node expects, which values written with a unit
+  // (`40ms`, `C4`) are converted into; without one they are taken as written
+  unit?: ParamUnit
+  // a number as the user wrote it (`C4`, `40ms`), shown in its field instead
+  // of the converted value
+  written?: string
 }
 
 export function isParamData(obj: object): obj is ParamData {

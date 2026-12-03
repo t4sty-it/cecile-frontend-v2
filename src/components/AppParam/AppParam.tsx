@@ -1,6 +1,6 @@
 import { cssClasses } from '@/utils/cssClasses'
 import './AppParam.scss'
-import { EventHandler, FormEventHandler, MouseEventHandler, SyntheticEvent } from "react"
+import { EventHandler, FormEventHandler, MouseEventHandler, SyntheticEvent, useState } from "react"
 
 export default function AppParam({
   name,
@@ -22,9 +22,12 @@ export default function AppParam({
   options?: {label: string, value: string|number}[]
   onMouseUp?: MouseEventHandler,
   onMouseDown?: MouseEventHandler,
-  onChange?: (value: string | File) => void,
+  // false rejects the value: the field is marked invalid until edited
+  onChange?: (value: string | File) => boolean | void,
   type?: 'input' | 'output'
 }) {
+
+  const [invalid, setInvalid] = useState(false)
 
   const className = cssClasses(
     'app-param',
@@ -46,10 +49,8 @@ export default function AppParam({
   const onInputChange: FormEventHandler = e => {
     e.preventDefault()
     e.stopPropagation()
-    onChange && onChange(((
-      e.target as HTMLFormElement)
-        .elements.namedItem('input') as HTMLInputElement)
-          .value)
+    const text = ((e.target as HTMLFormElement).elements.namedItem('input') as HTMLInputElement).value
+    setInvalid(onChange?.(text) === false)
   }
 
   const onSelectChange: FormEventHandler = e => {
@@ -100,7 +101,12 @@ export default function AppParam({
               )
               : (
                 <form onSubmit={onInputChange}>
-                  <input defaultValue={value} name='input'/>
+                  <input
+                    defaultValue={value}
+                    name='input'
+                    aria-invalid={invalid}
+                    onChange={() => setInvalid(false)}
+                  />
                 </form>
               )
           }

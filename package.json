@@ -10,7 +10,7 @@
     "lint:watch": "bun scripts/lint-watch.ts",
     "preview": "vite preview",
     "deploy": "bash scripts/deploy.sh",
-    "parser": "peggy --plugin ./node_modules/ts-pegjs/dist/tspegjs.js -o ./src/lib/lang/parser.ts --cache ./src/lib/lang/grammar.pegjs"
+    "parser": "peggy --plugin ./node_modules/ts-pegjs/dist/tspegjs.js --allowed-start-rules Program,ParamInput -o ./src/lib/lang/parser.ts --cache ./src/lib/lang/grammar.pegjs"
   },
   "dependencies": {
     "dompurify": "^3.4.18",

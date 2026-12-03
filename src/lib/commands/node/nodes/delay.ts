@@ -11,6 +11,7 @@ export const delay: Node = {
     },
     {
       name: 'time',
+      unit: 's',
       type: 'input',
       dataType: 'number',
       max: 60,

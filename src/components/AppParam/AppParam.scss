@@ -47,6 +47,10 @@
       width: 100%;
       max-width: 100%;
     }
+
+    input[aria-invalid="true"] {
+      outline: 1px solid #d33;
+    }
   }
 
   &__connector {

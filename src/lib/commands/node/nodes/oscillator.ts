@@ -31,6 +31,7 @@ export const oscillator: Node = {
 		
 		{
 			name: 'frequency',
+			unit: 'hz',
 			dataType: 'number',
 			type: 'input',
 			value: 440,

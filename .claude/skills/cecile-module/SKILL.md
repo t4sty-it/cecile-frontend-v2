@@ -32,7 +32,9 @@ ask (in one batch, with a recommended default for each) whatever the request lea
 - **Output semantics** for anything gate-like: pass the incoming clock through (keeps its
   pulse width, usually best), a fixed-length trigger, or a gate for the whole step.
 - **Params**: patchable knobs (`type: "input"`, `dataType: "number"`, recommended) or fixed
-  ones (`type: "param"`); ranges and defaults; string/option params if any.
+  ones (`type: "param"`); ranges and defaults; string/option params if any; for times,
+  frequencies and pitches a `unit` (`ms`, `s`, `hz`, `bpm`, `midi`) so users can write
+  `40ms` or `C4` (see docs/publishing.md).
 - **Where the project goes** (a sibling folder named after the package, by default) and
   whether to `git init` it.
 - TypeScript + a one-file bundle (the templates) is the default. Plain JS in a single

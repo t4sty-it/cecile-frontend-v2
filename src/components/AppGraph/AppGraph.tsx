@@ -15,6 +15,8 @@ import { useSelectionEvents } from './useSelectionEvents'
 import { useMidiInputNames } from '@/hooks/useMidiInputNames'
 import { useAudioInputNames } from '@/hooks/useAudioInputNames'
 import { isGroup } from '@/lib/group'
+import { evalParamInput } from '@/lib/lang/exec'
+import { formatValue } from '@/lib/lang/units'
 
 export default function AppGraph({
   nodes,
@@ -33,7 +35,7 @@ export default function AppGraph({
   nodes: Node[],
   params: Param[],
   edges: Edge[],
-  onUpdateParam: (id: string, value: string | number | File) => void,
+  onUpdateParam: (id: string, value: string | number | File, written?: string) => void,
   onMoveNodes: (nodeIds: string[], delta: Point) => void,
   onMoveNodesEnd: () => void,
   onDeleteNode: (nodeId: string) => void,
@@ -81,14 +83,21 @@ export default function AppGraph({
     onMoveNodes([node.id, ...selectedNodes], delta)
   }
 
-  const onParamChange = (param: Param) => (value: string | File) => {
-    console.log(`Param ${param.name} changed to ${value}`)
+  // a number field takes any param expression (`40ms`, `C4+7`), in the param's unit
+  const onParamChange = (param: Param) => (value: string | File): boolean => {
     if (param.dataType == 'signal') throw 'Trying to update a signal param'
     const castedValue = param.dataType == 'number' && typeof value == 'string'
-      ? parseFloat(value)
+      ? evalParamInput(value, param.unit)
       : value
-    onUpdateParam(param.id, castedValue)
+    if (castedValue == null) return false
+    onUpdateParam(param.id, castedValue, param.dataType == 'number' && typeof value == 'string' ? value.trim() : undefined)
+    return true
   }
+
+  const paramText = (param: Param) =>
+    param.dataType == 'file' ? (param.value as File | undefined)?.name
+    : typeof param.value == 'number' ? param.written ?? formatValue(param.value, param.unit)
+    : param.value?.toString()
 
   const {updateSelection, selectionStart, beginSelection, endSelection} = useSelectionEvents(nodes)
   const { remove: removeFromSelection } = useSelectionStore()
@@ -174,7 +183,7 @@ export default function AppGraph({
               <AppParam
                 key={param.id}
                 name={param.name}
-                value={param.dataType == 'file' ? (param.value as File | undefined)?.name : param.value?.toString()}
+                value={paramText(param)}
                 dataType={param.dataType}
                 options={dynamicOptions(param) ?? param.options}
                 showInput={param.dataType != 'signal'}

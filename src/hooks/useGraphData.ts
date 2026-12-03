@@ -163,16 +163,15 @@ export function useGraphData({ onModuleError }: { onModuleError: ModuleErrorHand
     }))
   }
 
-  const updateParam = (id: string, value: string | number | File) => {
+  // `written`: a number as typed (`C4`, `40ms`), which its field keeps showing
+  const updateParam = (id: string, value: string | number | File, written?: string) => {
     change(s => ({
       ...s,
-      params: s.params.map(param => param.id == id
-        ? ({
-          ...param,
-          value
-        })
-        : param
-      )
+      params: s.params.map(param => {
+        if (param.id != id) return param
+        const { written: _, ...rest } = param
+        return written === undefined ? { ...rest, value } : { ...rest, value, written }
+      })
     }))
   }
 

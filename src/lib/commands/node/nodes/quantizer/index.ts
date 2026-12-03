@@ -18,6 +18,7 @@ export const quantizer: Node = {
     },
     {
       name: 'offset',
+      unit: 'midi',
       type: 'param',
       dataType: 'number',
       value: 60

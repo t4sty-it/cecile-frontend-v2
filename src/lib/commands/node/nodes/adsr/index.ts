@@ -12,12 +12,14 @@ export const adsr: Node = {
     },
     {
       name: 'attack',
+      unit: 's',
       type: 'input',
       dataType: 'number',
       value: 0.01
     },
     {
       name: 'decay',
+      unit: 's',
       type: 'input',
       dataType: 'number',
       value: 0.1
@@ -30,6 +32,7 @@ export const adsr: Node = {
     },
     {
       name: 'release',
+      unit: 's',
       type: 'input',
       dataType: 'number',
       value: 0.3
