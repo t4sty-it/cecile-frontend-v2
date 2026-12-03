@@ -1,5 +1,5 @@
 import { test, describe, expect } from 'bun:test'
-import { init, navigate, present, push } from '.'
+import { init, MAX_ENTRIES, navigate, present, push } from '.'
 
 describe('history', () => {
 
@@ -52,4 +52,13 @@ describe('push', () => {
     const h2 = push(h1, 3)
     expect(h2.entries).toEqual([0, 1, 3])
   })
+})
+
+test('push keeps at most MAX_ENTRIES entries, dropping the oldest', () => {
+  let h = init(0)
+  for (let i = 1; i <= MAX_ENTRIES + 10; i++) h = push(h, i)
+  expect(h.entries).toHaveLength(MAX_ENTRIES)
+  expect(present(h)).toBe(MAX_ENTRIES + 10)
+  expect(h.entries[0]).toBe(11)
+  expect(present(navigate(h, -MAX_ENTRIES))).toBe(11)
 })
