@@ -303,12 +303,9 @@ function matchNode(name: string | null, label: string | null, node: Node): boole
   const labelMatches = label != null && node.label != null && fuzzyFind(label, [node.label]).length > 0
   const nameMatches = name != null && fuzzyFind(name, [node.name]).length > 0
 
-  if (label == null && name == null) throw 'Cannot have both label and name null'
-  if (label != null && name == null) return labelMatches
-  if (label == null && name != null) return nameMatches
-  if (label != null && name != null) return labelMatches && nameMatches
-
-  throw '???'
+  // the grammar never makes a selector with neither
+  if (label == null && name == null) throw new Error('A selector needs a name or a label')
+  return (label == null || labelMatches) && (name == null || nameMatches)
 }
 
 export function execCreate(

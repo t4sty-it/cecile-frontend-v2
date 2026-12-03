@@ -172,7 +172,7 @@ export class AudioGraph {
   }
 
   private ensureAudioContext() {
-    if (this.actx == null) throw 'Audio Graph not inizialized'
+    if (this.actx == null) throw new Error('Audio graph not initialized')
   }
 
   private reconcileEdges(graphEdges: Set<Edge>, errors: string[]) {
@@ -252,13 +252,13 @@ export class AudioGraph {
           // audioParam.value = param.value
         }
       }
-      else throw 'Cannot set number value of non-audioparam'
+      else throw new Error('Cannot set number value of non-audioparam')
     }
     if (isStringParamData(param)) {
       if (audioParam instanceof AudioParam)
-        throw 'Trying to set value of an audio param to a string'
+        throw new Error('Trying to set value of an audio param to a string')
       if (audioParam instanceof AudioNode)
-        throw 'Trying to set value of an audio node to a string'
+        throw new Error('Trying to set value of an audio node to a string')
       if ('value' in audioParam && audioParam.value != param.value) {
         audioParam.value = param.value
         console.log('Update string param to', param.value)
@@ -266,7 +266,7 @@ export class AudioGraph {
       }
     }
     if (isFileParamData(param)) {
-      if (!isAudioFileValue(audioParam)) throw 'Cannot set file value of non-file audio param'
+      if (!isAudioFileValue(audioParam)) throw new Error('Cannot set file value of non-file audio param')
 
       // prevent re-decoding/re-posting the same file on every reconcile
       // (updateParam runs for every still-live param, not just changed ones)
@@ -340,17 +340,17 @@ export class AudioGraph {
 
   private createAudioEdge({src, dst}: Edge): Box<AudioEdge> {
     const audioSrc = valueOf(this.params, src.id) ?? valueOf(this.nodes, src.id)
-    if (audioSrc == null) throw `Edge source not found: ${src.id}`
+    if (audioSrc == null) throw new Error(`Edge source not found: ${src.id}`)
     const audioDst = valueOf(this.params, dst.id) ?? valueOf(this.nodes, dst.id)
-    if (audioDst == null) throw `Edge destination not found: ${dst.id}`
+    if (audioDst == null) throw new Error(`Edge destination not found: ${dst.id}`)
 
-    if (!(audioSrc.value instanceof AudioNode)) throw 'Edge source is not an audionode'
+    if (!(audioSrc.value instanceof AudioNode)) throw new Error('Edge source is not an audio node')
 
     if (audioDst.value instanceof AudioNode || audioDst.value instanceof AudioParam) {
       audioSrc.value.connect(audioDst.value as AudioNode /* ts-stfu */)
       console.log(`connect ${audioSrc.id}:${audioDst.id}`)
     }
-    else throw 'Edge destination is not an audionode or audio param'
+    else throw new Error('Edge destination is not an audio node or audio param')
 
     return boxOf({src: audioSrc.value, dst: audioDst.value}, `${src.id}:${dst.id}`)
   }

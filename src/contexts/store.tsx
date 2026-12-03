@@ -16,7 +16,7 @@ export const makeStore = <T,>(builder: () => T) => {
   const use = () => {
     const c = useContext(context)
     if (c == null) {
-      throw 'Context not initialized'
+      throw new Error('Context not initialized: render inside its provider')
     }
 
     return c

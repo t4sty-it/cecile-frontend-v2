@@ -16,7 +16,7 @@ export function of(p: [number, number] | number, q?: number): Point {
   const x: number = Array.isArray(p) ? p[0] : p
   const y: number | undefined = Array.isArray(p) ? p[1] : q
 
-  if (y == undefined) throw 'Missing y component'
+  if (y == undefined) throw new Error('Missing y component')
   return {x, y}
 }
 

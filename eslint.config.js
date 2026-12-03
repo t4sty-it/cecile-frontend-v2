@@ -21,6 +21,8 @@ export default tseslint.config(
       'react-refresh': reactRefresh,
     },
     rules: {
+      // thrown strings carry no stack and slip past `instanceof Error` checks
+      'no-throw-literal': 'error',
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true },

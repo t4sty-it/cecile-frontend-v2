@@ -85,7 +85,7 @@ export default function AppGraph({
 
   // a number field takes any param expression (`40ms`, `C4+7`), in the param's unit
   const onParamChange = (param: Param) => (value: string | File): boolean => {
-    if (param.dataType == 'signal') throw 'Trying to update a signal param'
+    if (param.dataType == 'signal') throw new Error('Trying to update a signal param')
     const castedValue = param.dataType == 'number' && typeof value == 'string'
       ? evalParamInput(value, param.unit)
       : value
