@@ -136,7 +136,7 @@ export default function GraphPage() {
     const [node, params] = buildNode(nodeType, {
       nodeOverrides: { name: nodeType, position: mousePositionRef.current, parentId: currentParentId },
       paramOverrides
-    })
+    }, graph.nodeTypes)
     graph.addNode(node, params)
   }
 
