@@ -1,4 +1,4 @@
-import { Edge } from "@/data/Edge"
+import { Edge, ParamRef } from "@/data/Edge"
 import { Node } from "@/data/Node"
 import { Param } from "@/data/Param"
 import { add, Point } from "@/data/Point"
@@ -47,7 +47,7 @@ const outerParamName = (port: Node) => port.name === 'inlet' ? 'input' : 'output
 // the node standing for a param at the level it is wired on: a port's outer
 // side (inlet input, outlet output) is wired from outside, as a pin of its group
 function anchorOf(byId: Map<string, Node>) {
-  return (param: Param): Node => {
+  return (param: ParamRef): Node => {
     const owner = byId.get(param.parentId)!
     return isPort(owner) && owner.parentId != null && param.name === outerParamName(owner)
       ? byId.get(owner.parentId)!
@@ -215,8 +215,8 @@ export function viewOf(
   const pins = visibleNodes.filter(isGroup).flatMap(group => pinsOf(nodes, params, group))
   const pinById = new Map(pins.map(p => [p.id, p]))
 
-  const atLevel = (p: Param) => anchor(p).parentId === parentId
-  const asPin = (p: Param) => pinById.get(p.id) ?? p
+  const atLevel = (p: ParamRef) => anchor(p).parentId === parentId
+  const asPin = (p: ParamRef): ParamRef => pinById.get(p.id) ?? p
 
   return {
     nodes: visibleNodes,

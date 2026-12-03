@@ -1,4 +1,4 @@
-import { Edge } from "./Edge"
+import { Edge, ParamRef } from "./Edge"
 import { Node } from "./Node"
 import { Param } from "./Param"
 import { Point } from "./Point"
@@ -38,7 +38,7 @@ export class Graph {
   private nodeCache: Record<string, Node> = {}
   private rowCache: Record<string, number> = {}
 
-  public parentNode(param: Param) {
+  public parentNode(param: ParamRef) {
     return this.nodeCache[param.parentId]
   }
 
@@ -57,14 +57,14 @@ export class Graph {
   }
 
   // where a param's connector sits relative to its node
-  public paramOffset(param: Param): Point {
+  public paramOffset(param: ParamRef): Point {
     return {
       x: param.type === 'output' ? NODE_WIDTH : 0,
       y: NODE_PADDING_TOP + (this.rowCache[param.id] + 1) * PARAM_ROW_HEIGHT + PARAM_ROW_HEIGHT / 2,
     }
   }
 
-  public paramOffsetPosition(param: Param): Point {
+  public paramOffsetPosition(param: ParamRef): Point {
     const offset = this.paramOffset(param)
     return {
       x: this.parentNode(param).position.x + offset.x,

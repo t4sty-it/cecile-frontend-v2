@@ -241,13 +241,15 @@ export function useGraphData({ onModuleError }: { onModuleError: ModuleErrorHand
       { definitions: state.definitions, buildGroup },
     )
     const [newNodes, newParams, newEdges] = valuesOf(union(srcGraph, diff))
+    const paramById = new Map(newParams.map(p => [p.id, p]))
     change(() => ({
       nodes: newNodes,
       params: newParams,
-      edges: newEdges.map(e => ({
-        src: newParams.find(p => p.id == e.src)!,
-        dst: newParams.find(p => p.id == e.dst)!
-      })),
+      edges: newEdges.flatMap(e => {
+        const src = paramById.get(e.src)
+        const dst = paramById.get(e.dst)
+        return src && dst ? [{ src, dst }] : []
+      }),
       definitions: newDefinitions,
       modules: state.imports,
     }))
