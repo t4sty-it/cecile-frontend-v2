@@ -56,7 +56,10 @@ export default function GraphPage() {
 
   const selection = useSelectionStore()
   const [currentParentId, setCurrentParentId] = useState<string | undefined>()
-  const view = viewOf(graph.nodes, graph.params, graph.edges, currentParentId)
+  // kept the same between renders that don't change it, so the canvas can skip work
+  const view = useMemo(
+    () => viewOf(graph.nodes, graph.params, graph.edges, currentParentId),
+    [graph.nodes, graph.params, graph.edges, currentParentId])
   const path = ancestry(graph.nodes, currentParentId)
 
   const navigate = (parentId: string | undefined) => {

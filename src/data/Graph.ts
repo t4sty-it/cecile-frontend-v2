@@ -29,27 +29,32 @@ export class Graph {
           : row
         rowCount[p.parentId] = row + 1
       }
+
+      for (const p of params) {
+        const byNode = p.type === 'output' ? this.outputsByNode : this.inputsByNode
+        const list = byNode.get(p.parentId)
+        if (list) list.push(p)
+        else byNode.set(p.parentId, [p])
+      }
     }
 
   private nodeCache: Record<string, Node> = {}
   private rowCache: Record<string, number> = {}
+  // each node's params, in order: looked up for every node on every render
+  private inputsByNode = new Map<string, Param[]>()
+  private outputsByNode = new Map<string, Param[]>()
 
   public parentNode(param: ParamRef) {
     return this.nodeCache[param.parentId]
   }
 
+  // inputs and params
   public inputParams(node: Node): Param[] {
-    return this.params.filter(p =>
-      p.parentId === node.id &&
-      (p.type === 'input' || p.type === 'param')
-    )
+    return this.inputsByNode.get(node.id) ?? []
   }
 
   public outputParams(node: Node): Param[] {
-    return this.params.filter(p =>
-      p.parentId === node.id &&
-      p.type === 'output'
-    )
+    return this.outputsByNode.get(node.id) ?? []
   }
 
   // where a param's connector sits relative to its node

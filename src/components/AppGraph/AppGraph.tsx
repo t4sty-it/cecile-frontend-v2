@@ -8,7 +8,7 @@ import AppParam from '@/components/AppParam/AppParam'
 import { Param } from '@/data/Param'
 import { Graph } from '@/data/Graph'
 import { Point } from '@/data/Point'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useConnectionEvents } from './useConnectionEvents'
 import { useSelectionStore } from '@/contexts/SelectionContext'
 import { useSelectionEvents } from './useSelectionEvents'
@@ -49,7 +49,7 @@ export default function AppGraph({
   nodeProblem?: (node: Node) => string | undefined,
 }) {
 
-  const graph = new Graph(nodes, params, edges)
+  const graph = useMemo(() => new Graph(nodes, params, edges), [nodes, params, edges])
 
   const midiInputNames = useMidiInputNames(
     params.some(p => p.dynamicOptions === 'midi-input-device')
