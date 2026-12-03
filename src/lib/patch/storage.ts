@@ -7,13 +7,45 @@ type Stored = Record<string, { savedAt: number, patch: SavedPatch }>
 
 export type PatchEntry = { name: string, savedAt: number }
 
-// storage can be missing or blocked (private windows, cleared site data)
+// where unreadable contents are moved before being written over, so a
+// save never destroys patches that are only unreadable to this version
+export const BACKUP_KEY_PREFIX = `${STORAGE_KEY}:unreadable:`
+
+const isStored = (data: unknown): data is Stored =>
+  typeof data === 'object' && data !== null && !Array.isArray(data)
+
+// storage can be missing or blocked (private windows, cleared site data);
+// its contents may be unreadable (corrupted, or written by something else)
 const read = (): Stored => {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
+    const data: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
+    return isStored(data) ? data : {}
   } catch {
     return {}
   }
+}
+
+// like read, but before a write: unreadable contents are backed up first
+const readForWrite = (): Stored => {
+  let raw: string | null
+  try {
+    raw = localStorage.getItem(STORAGE_KEY)
+  } catch {
+    return {}
+  }
+  if (raw === null) return {}
+  try {
+    const data: unknown = JSON.parse(raw)
+    if (isStored(data)) return data
+  } catch {
+    // unreadable: backed up below
+  }
+  try {
+    localStorage.setItem(BACKUP_KEY_PREFIX + Date.now(), raw)
+  } catch (e) {
+    throw new PatchError(`Saved patches are unreadable and couldn't be backed up, not overwriting them: ${e instanceof Error ? e.message : e}`)
+  }
+  return {}
 }
 
 const write = (stored: Stored) => {
@@ -30,7 +62,7 @@ export const listPatches = (): PatchEntry[] =>
     .toSorted((a, b) => b.savedAt - a.savedAt)
 
 export const savePatch = (name: string, patch: SavedPatch) =>
-  write({ ...read(), [name]: { savedAt: Date.now(), patch } })
+  write({ ...readForWrite(), [name]: { savedAt: Date.now(), patch } })
 
 export const loadPatch = (name: string): Patch => {
   const entry = read()[name]
@@ -39,7 +71,7 @@ export const loadPatch = (name: string): Patch => {
 }
 
 export const deletePatch = (name: string) => {
-  const { [name]: _, ...rest } = read()
+  const { [name]: _, ...rest } = readForWrite()
   write(rest)
 }
 
