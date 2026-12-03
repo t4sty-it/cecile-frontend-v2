@@ -2,7 +2,6 @@ import AppGraph from "@/components/AppGraph/AppGraph";
 import ConsoleInput, { ConsoleInputHandle } from "@/components/ConsoleInput/ConsoleInput";
 import { DocsOutletContext } from "@/components/DocsOverlay/DocsOverlay";
 import HelpButton from "@/components/HelpButton/HelpButton";
-import { Graph } from "@/data/Graph";
 import { Node } from "@/data/Node";
 import { useGraphData } from "@/hooks/useGraphData";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
@@ -11,11 +10,12 @@ import { useMousePositionRef } from "@/hooks/useMousePosition";
 import { buildNode } from "@/lib/commands/node";
 import { MidiLearnResult } from "@/lib/midi/learn";
 import { fuzzyFind } from "@/utils/fuzzyFind";
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ancestry, isGroup, viewOf } from "@/lib/group";
 import { useSelectionStore } from "@/contexts/SelectionContext";
 import { Outlet, useNavigate } from "react-router-dom";
 import { useAudioGraph } from "@/hooks/useAudioGraph";
+import { AudioNodeSpec } from "@/lib/audio_graph/AudioGraph";
 import CommandPalette from "@/components/CommandPalette/CommandPalette";
 import { usePlacement } from "@/hooks/usePlacement";
 import AppMenu from "@/components/AppMenu/AppMenu";
@@ -178,21 +178,22 @@ export default function GraphPage() {
       audioGraph.current.invalidate(graph.nodes.filter(n => changed.has(n.name)).map(n => n.id))
   }, [audioGraph, graph.modules, graph.nodes])
 
+  // what the audio graph needs of the nodes, kept the same while only their
+  // positions change: dragging nodes around doesn't reconcile on every frame
+  const audioNodesJson = JSON.stringify(graph.nodes.filter(n => !isGroup(n)).map(({ id, name }) => ({ id, name })))
+  const audioNodes = useMemo(() => JSON.parse(audioNodesJson) as AudioNodeSpec[], [audioNodesJson])
+
   useEffect(() => {
     if (!initialized) return
     // thrown out of an effect, an error would take the page and the patch with it
     try {
-      audioGraph.current.reconcile(new Graph(
-        graph.nodes.filter(n => !isGroup(n)),
-        graph.params,
-        graph.edges,
-      ))
+      audioGraph.current.reconcile({ nodes: audioNodes, params: graph.params, edges: graph.edges })
     } catch (e) {
       console.error('audio graph reconcile failed', e)
       notify(`Audio engine error: ${e instanceof Error ? e.message : String(e)}`)
     }
     afterReconcile()
-  }, [initialized, audioGraph, graph.nodes, graph.params, graph.edges, registryVersion, audioResets, afterReconcile])
+  }, [initialized, audioGraph, audioNodes, graph.params, graph.edges, registryVersion, audioResets, afterReconcile])
 
   const docsContext: DocsOutletContext = {
     loadCommand: cmd => inputRef.current?.load(cmd),

@@ -1,4 +1,3 @@
-import { Graph } from "@/data/Graph"
 import { Param, isNumberParamData, isStringParamData, isFileParamData } from "@/data/Param"
 import { setOf, subtract, innerJoin, valuesOf, valueOf, union, IdSet, length } from "@/lib/set"
 import { Node } from "@/data/Node"
@@ -9,6 +8,11 @@ import { Placeholder } from "./Placeholder"
 import { edgeKey } from "@/lib/id"
 
 export type NodeBuilderFunc = (actx: AudioContext) => CustomAudioNode
+
+// what the audio graph needs of a node: not its position, so moving nodes
+// around doesn't make a new graph to reconcile
+export type AudioNodeSpec = Pick<Node, 'id' | 'name'>
+export type AudioGraphData = { nodes: AudioNodeSpec[], params: Param[], edges: Edge[] }
 const edgeId = (edge: Edge) => edgeKey(edge.src.id, edge.dst.id)
 
 type AudioParamValue = AudioNode | AudioParam | AudioValue | AudioFileValue
@@ -54,6 +58,9 @@ export class AudioGraph {
   private params = setOf<Box<AudioParamValue>>([], () => '')
   private edges = setOf<Box<AudioEdge>>([], () => '')
   private lastFiles = new Map<string, File>()
+  // the param each audio param was last set from: params are immutable, so
+  // the same object means nothing to update
+  private applied = new Map<string, Param>()
 
   // what was built for each node: its type, its params' ids, and whether it's
   // a placeholder (and if so, whether because its builder threw: those aren't
@@ -78,7 +85,7 @@ export class AudioGraph {
     return this.actx
   }
 
-  public reconcile(graph: Graph){
+  public reconcile(graph: AudioGraphData) {
 
     this.ensureAudioContext()
 
@@ -136,6 +143,7 @@ export class AudioGraph {
     this.params = subtract(this.params, setOf(valuesOf(this.params).filter(p => paramIds.has(p.id)), p => p.id))
     paramIds.forEach(id => {
       this.lastFiles.delete(id)
+      this.applied.delete(id)
       this.failures.delete(id)
     })
 
@@ -157,6 +165,7 @@ export class AudioGraph {
     this.params = setOf<Box<AudioParamValue>>([], () => '')
     this.edges = setOf<Box<AudioEdge>>([], () => '')
     this.lastFiles.clear()
+    this.applied.clear()
     this.nodeNames.clear()
     this.paramIdsByNode.clear()
     this.placeholders.clear()
@@ -200,7 +209,10 @@ export class AudioGraph {
     const paramsToDelete = subtract(this.params, graphParams)
     if (length(paramsToDelete) > 0)
       console.debug(`deleting ${length(paramsToDelete)} params`)
-    valuesOf(paramsToDelete).forEach(p => this.lastFiles.delete(p.id))
+    valuesOf(paramsToDelete).forEach(p => {
+      this.lastFiles.delete(p.id)
+      this.applied.delete(p.id)
+    })
     this.params = subtract(this.params, paramsToDelete)
 
     const paramsToCreate = valuesOf(subtract(graphParams, this.params))
@@ -218,7 +230,7 @@ export class AudioGraph {
     this.updateParams(valuesOf(paramsToUpdate), errors)
   }
 
-  private reconcileNodes(graphNodes: IdSet<Node>, params: Param[]): IdSet<Box<CustomAudioNode>> {
+  private reconcileNodes(graphNodes: IdSet<AudioNodeSpec>, params: Param[]): IdSet<Box<CustomAudioNode>> {
     const nodesToCreate = subtract(graphNodes, this.nodes)
     const nodesCreated = setOf(
       valuesOf(nodesToCreate).map(n => this.createAudioNode(n, params.filter(p => p.parentId == n.id))),
@@ -233,6 +245,8 @@ export class AudioGraph {
 
   private updateParams(pairs: [Box<AudioParamValue>, Param][], errors: string[]) {
     pairs.forEach(([ap, gp]) => {
+      if (this.applied.get(gp.id) === gp) return
+      this.applied.set(gp.id, gp)
       try {
         this.updateParam(ap, gp)
         this.failures.delete(gp.id)
@@ -284,7 +298,7 @@ export class AudioGraph {
     }
   }
 
-  private createAudioNode(gn: Node, params: Param[]): Box<CustomAudioNode> {
+  private createAudioNode(gn: AudioNodeSpec, params: Param[]): Box<CustomAudioNode> {
     this.ensureAudioContext()
     const build = this.resolve(gn.name)
     let an: CustomAudioNode | undefined
