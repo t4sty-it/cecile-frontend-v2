@@ -1,31 +1,22 @@
 import { Node } from "@/data/Node";
 import { Param } from "@/data/Param";
 import { add, Point } from "@/data/Point";
-import { graphOf, union, valuesOf } from "@/lib/graph";
-import { execProgram } from "@/lib/lang";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { nodes as builtinNodes } from '@/lib/commands/node/nodes'
 import { buildNode } from "@/lib/commands/node";
-import { Node as NodeType } from "@/lib/commands/node/node";
-import { meta } from "@/lib/commands/meta/meta";
 import { parse } from "@/lib/lang/parser";
-import { Imports, registry } from "@/lib/modules/registry";
-import { applyImports, checkDefinitions, definedNamesOf, importsOf, isSatisfied, orphanNames, removeImport } from "@/lib/modules/imports";
-import { ModuleErrorHandler, moduleNodeTypes } from "@/lib/modules/nodeTypes";
+import { registry } from "@/lib/modules/registry";
+import { importsOf, isSatisfied, removeImport } from "@/lib/modules/imports";
+import { ModuleErrorHandler } from "@/lib/modules/nodeTypes";
 import { useLatest } from "./useLatest";
-import { edgeKey, newId } from "@/lib/id";
-import { descendantIds, GraphData, GROUP_NODE_NAME, groupNodes, PortBuilder, ungroupNode, viewOf } from "@/lib/group";
+import { newId } from "@/lib/id";
+import { descendantIds, groupNodes, PortBuilder, ungroupNode } from "@/lib/group";
 import { useHistory } from "@/lib/history/useHistory";
 import { emptyPatch, Patch, toSaved } from "@/lib/patch";
+import { nodeTypesOf, runProgram } from "@/lib/patch/run";
 import { Clip, copyNodes, pasteNodes } from "@/lib/clipboard";
-
 
 // everything undo/redo restores, kept in one value so an action is one step
 type Snapshot = Patch
-
-// the built-in node types plus the worklet modules the patch imports
-const nodeTypesOf = (imports: Imports, onModuleError: ModuleErrorHandler): Record<string, NodeType> =>
-  ({ ...builtinNodes, ...moduleNodeTypes(imports, onModuleError) })
 
 export function useGraphData({ onModuleError }: { onModuleError: ModuleErrorHandler }) {
 
@@ -189,74 +180,16 @@ export function useGraphData({ onModuleError }: { onModuleError: ModuleErrorHand
       const pending = specs.filter(spec => !isSatisfied(spec, snapshotRef.current.modules))
       const loaded = await Promise.all(pending.map(spec => registry.load(spec.package, spec.version)))
 
-      run(cmd, lines, specs.map(spec => ({ spec, module: loaded[pending.indexOf(spec)] })), position, parentId)
+      const imported = specs.map(spec => ({ spec, module: loaded[pending.indexOf(spec)] }))
+      // computed before changing anything: a program that throws changes nothing
+      const next = runProgram(snapshotRef.current, cmd, { lines, imported, position, parentId, onModuleError })
+      change(() => next)
       setError(null)
       return true
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
       return false
     }
-  }
-
-  const run = (
-    cmd: string,
-    lines: unknown[],
-    imported: Parameters<typeof applyImports>[1],
-    position: Point,
-    parentId: string | undefined,
-  ) => {
-    const { nodes, params, edges, definitions, modules } = snapshotRef.current
-    const builtins = Object.keys(builtinNodes)
-    const state = applyImports(
-      { imports: modules, definitions }, imported, builtins, orphanNames(nodes, modules, builtins))
-    checkDefinitions(definedNamesOf(lines), state.imports)
-
-    const types = nodeTypesOf(state.imports, onModuleError)
-    const nodeBuilders = Object.fromEntries(
-      Object.keys(types)
-        .map(name => [
-          name,
-          () => buildNode(name, { nodeOverrides: { name, position, parentId } }, types),
-        ])
-    )
-
-    const langGraphOf = (graph: GraphData) => graphOf<Node, Param>(
-      graph.nodes,
-      graph.params,
-      graph.edges.map(e => ({id: edgeKey(e.src.id, e.dst.id), src: e.src.id, dst: e.dst.id }))
-    )
-    const srcGraph = langGraphOf({ nodes, params, edges })
-    // selectors only see the current level; the diff never contains selected
-    // nodes, so the pins they expose don't leak into the graph
-    const levelGraph = langGraphOf(viewOf(nodes, params, edges, parentId))
-
-    const buildGroup = (): Node => ({
-      id: newId(),
-      name: GROUP_NODE_NAME,
-      group: true,
-      position,
-      parentId,
-    })
-
-    const { diff, definitions: newDefinitions } = execProgram(
-      cmd, levelGraph, nodeBuilders, position,
-      // imports were handled before running
-      { ...meta, import: () => {} },
-      { definitions: state.definitions, buildGroup },
-    )
-    const [newNodes, newParams, newEdges] = valuesOf(union(srcGraph, diff))
-    const paramById = new Map(newParams.map(p => [p.id, p]))
-    change(() => ({
-      nodes: newNodes,
-      params: newParams,
-      edges: newEdges.flatMap(e => {
-        const src = paramById.get(e.src)
-        const dst = paramById.get(e.dst)
-        return src && dst ? [{ src, dst }] : []
-      }),
-      definitions: newDefinitions,
-      modules: state.imports,
-    }))
   }
 
   // one undo step; the module's nodes become placeholders, see removeImport
