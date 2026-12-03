@@ -2,6 +2,7 @@ import { Node } from "@/data/Node";
 import { Param } from "@/data/Param";
 import * as p from '@/data/Point';
 import { Point } from "@/data/Point";
+import { NODE_WIDTH, nodeHeight } from "@/data/layout";
 import { fuzzyFilter, fuzzyFind, reverseFuzzyFilter } from "@/utils/fuzzyFind";
 import * as g from '../graph';
 import * as s from '../set';
@@ -496,10 +497,9 @@ function connectMM(srcParams: Param[], dstParams: Param[]): g.Edge[] {
 }
 
 export function horizontalOffset(nodeIndex: number): Point {
-  const nodeWidth = 220
   const gap = 60
 
-  return p.of((nodeWidth + gap) * nodeIndex, 0)
+  return p.of((NODE_WIDTH + gap) * nodeIndex, 0)
 }
 
 export function verticalOffset(numParams: number, nodeIndex: number): Point {
@@ -509,11 +509,4 @@ export function verticalOffset(numParams: number, nodeIndex: number): Point {
     0,
     (nodeHeight(numParams) + gap) * nodeIndex
   )
-}
-
-export function nodeHeight(numParams: number): number {
-  const padding = 8
-  const paramHeight = 25
-
-  return padding + (paramHeight * (numParams + 1))
 }

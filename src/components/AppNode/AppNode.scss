@@ -1,7 +1,7 @@
 .app-node {
   $root: &;
-  min-width: 220px;
-  padding-top: 0.5rem;
+  min-width: var(--node-width);
+  padding-top: var(--node-padding-top);
   background: white;
   color: #555;
   box-shadow: 0 0 2em rgba(0, 0, 0, 0.2);
@@ -39,8 +39,8 @@
     display: flex;
     align-items: center;
     font-weight: 600;
-    // counts as one param row in data/Graph.ts (PARAM_ROW_HEIGHT)
-    height: 25px;
+    // counts as one param row (see data/layout.ts)
+    height: var(--param-row-height);
   }
 
   &__title {
@@ -84,7 +84,7 @@
     z-index: 1;
     display: grid;
     place-content: center;
-    height: 25px;
+    height: var(--param-row-height);
     padding: 0 0.5rem;
     background: transparent;
     border: none;

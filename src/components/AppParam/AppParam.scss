@@ -7,9 +7,9 @@
   align-items: center;
   gap: 1em;
   // fixed, not content-sized: wires are drawn at row centers computed from
-  // PARAM_ROW_HEIGHT in data/Graph.ts (text-only rows would otherwise be 24px
-  // and the wires drift a pixel per row)
-  height: 25px;
+  // PARAM_ROW_HEIGHT (see data/layout.ts; text-only rows would otherwise be
+  // 24px and the wires drift a pixel per row)
+  height: var(--param-row-height);
 
   padding-left: 0.5rem;
   padding-right: 0.5rem;

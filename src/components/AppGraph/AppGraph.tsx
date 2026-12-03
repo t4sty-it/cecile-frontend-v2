@@ -18,6 +18,7 @@ import { isGroup } from '@/lib/group'
 import { evalParamInput } from '@/lib/lang/exec'
 import { formatValue } from '@/lib/lang/units'
 import { edgeKey } from '@/lib/id'
+import { layoutCssVars } from '@/data/layout'
 
 export default function AppGraph({
   nodes,
@@ -150,6 +151,7 @@ export default function AppGraph({
 
   return (
     <div className='app-graph'
+      style={layoutCssVars}
       onMouseDown={onMouseDown}
       onMouseUp={onMouseUp}
       onMouseMove={onMouseMove}
