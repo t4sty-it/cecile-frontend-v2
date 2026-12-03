@@ -7,13 +7,14 @@ export function useConnectionEvents(onToggleConnection: (src: Param, dst: Param)
   const startConnection = (param: Param) => {
     setConnectionStart(param)
   }
-  
+
+  // a mouseup on an inlet without a wire being dragged (a plain click) does nothing
   const endConnection = (param: Param) => {
-    if (connectionStart == null) throw 'Connection not started'
+    if (connectionStart == null) return
     onToggleConnection(connectionStart, param)
     setConnectionStart(null)
   }
-  
+
   const cancelConnection = () => {
     setConnectionStart(null)
   }
@@ -26,4 +27,3 @@ export function useConnectionEvents(onToggleConnection: (src: Param, dst: Param)
     cancelConnection
   }
 }
-
