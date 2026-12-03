@@ -265,6 +265,20 @@ test('exec runs meta commands among other lines', () => {
   expect(length(result.nodes)).toBe(1)
 })
 
+test('exec runs no meta command when a later line fails', () => {
+  const logged: string[][] = []
+  expect(() => exec('#log a\nnotamodule', emptyGraph(), multilineBuilders(), p.of(0, 0), { log: (...args) => { logged.push(args) } }))
+    .toThrow('"notamodule" is not a valid module name')
+  expect(logged).toEqual([])
+})
+
+test('exec rejects an unknown meta command before running anything', () => {
+  const logged: string[][] = []
+  expect(() => exec('#log a\n#nope', emptyGraph(), multilineBuilders(), p.of(0, 0), { log: (...args) => { logged.push(args) } }))
+    .toThrow('"#nope" is not a command')
+  expect(logged).toEqual([])
+})
+
 // builders with ports, plus a group builder, for template tests
 function templateEnv() {
   const builders = multilineBuilders()

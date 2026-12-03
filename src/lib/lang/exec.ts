@@ -153,28 +153,36 @@ export function execProgram(
   metaCommands: Record<string, (...args: string[]) => void>,
   env: Env = {},
 ): { diff: Graph, definitions: Definitions } {
-  return execLines(
-    parse(command) as unknown[],
-    graph, nodeBuilders, origin, metaCommands,
+  const lines = parse(command) as unknown[]
+  // checked up front, and run only once every line has: a failing program
+  // has no effect at all, not even a meta command's
+  const metas = lines.filter(isMetaCommand)
+  metas.forEach(m => {
+    if (!Object.hasOwn(metaCommands, m.target))
+      throw new CommandError(`"#${m.target}" is not a command`)
+  })
+  const result = execLines(
+    lines,
+    graph, nodeBuilders, origin,
     { definitions: env.definitions ?? {}, buildGroup: env.buildGroup, stack: [] },
   )
+  metas.forEach(m => execMeta(metaCommands, m))
+  return result
 }
 
+// meta commands are skipped: execProgram runs them
 function execLines(
   lines: unknown[],
   graph: Graph,
   nodeBuilders: NodeBuilders,
   origin: Point,
-  metaCommands: Record<string, (...args: string[]) => void>,
   ctx: Context,
 ): { diff: Graph, definitions: Definitions } {
 
   const { diff, definitions } = lines.reduce<{ diff: Graph, origin: Point, definitions: Definitions }>(
     ({ diff, origin, definitions }, line) => {
-      if (isMetaCommand(line)) {
-        execMeta(metaCommands, line)
+      if (isMetaCommand(line))
         return { diff, origin, definitions }
-      }
 
       if (isHelpedCommand(line))
         throw new CommandError('Help (?) is not implemented yet')
@@ -271,10 +279,9 @@ function execLine(
 
 export function execMeta(metaCommands: Record<string, (...args: string[]) => void>, metaCommand: MetaCommand ) {
   const {target, args } = metaCommand
-  if (target in metaCommands) {
-    metaCommands[target](...args)
-  }
-  else console.error('command not found: ' + target)
+  if (!Object.hasOwn(metaCommands, target))
+    throw new CommandError(`"#${target}" is not a command`)
+  metaCommands[target](...args)
 }
 
 export function execSelect
@@ -406,7 +413,7 @@ function execInstantiate(
 
   return [...Array(cmd.quantity ?? 1).keys()]
     .map(idx => {
-      const { diff } = execLines(body, emptyGraph(), nodeBuilders, origin, {}, inner)
+      const { diff } = execLines(body, emptyGraph(), nodeBuilders, origin, inner)
       const nodes = s.valuesOf(diff.nodes)
       const ids = new Set(nodes.map(n => n.id))
       const top = (n: Node) => n.parentId == null || !ids.has(n.parentId)
