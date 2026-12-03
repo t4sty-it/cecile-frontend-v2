@@ -406,3 +406,42 @@ test('param expressions are evaluated without eval, which the CSP blocks', () =>
     globalThis.eval = realEval
   }
 })
+
+// one node with a number param and an option param
+function valuedBuilders(): Record<string, () => [Node, Param[]]> {
+  return {
+    osc: () => [
+      { id: 'osc', name: 'osc', position: pos() },
+      [
+        { id: 'osc.freq', parentId: 'osc', dataType: 'number', name: 'frequency', type: 'input' },
+        {
+          id: 'osc.shape', parentId: 'osc', dataType: 'string', name: 'shape', type: 'input',
+          options: [{ value: 'sine', label: 'Sine' }, { value: 'square', label: 'Square' }],
+        },
+      ],
+    ],
+  }
+}
+
+const valueOfParam = (graph: ReturnType<typeof exec>, name: string) =>
+  valuesOf(graph.params).find(p => p.name == name)?.value
+
+test('exec sets an option param by fuzzy match', () => {
+  const result = exec('osc @shape=sq', emptyGraph(), valuedBuilders(), p.of(0, 0), {})
+  expect(valueOfParam(result, 'shape')).toBe('square')
+})
+
+test('exec rejects an option that matches none', () => {
+  expect(() => exec('osc @shape=zzz', emptyGraph(), valuedBuilders(), p.of(0, 0), {}))
+    .toThrow('"zzz" is not an option of shape (sine, square)')
+})
+
+test('exec rejects a number param set to a symbol', () => {
+  expect(() => exec('osc @frequency=loud', emptyGraph(), valuedBuilders(), p.of(0, 0), {}))
+    .toThrow('frequency takes a number, not "loud"')
+})
+
+test('exec rejects a number param that is not finite', () => {
+  expect(() => exec('osc @frequency=1/0', emptyGraph(), valuedBuilders(), p.of(0, 0), {}))
+    .toThrow("frequency = 1/0 isn't a finite number")
+})

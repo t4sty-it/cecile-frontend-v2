@@ -356,17 +356,22 @@ export function execCreate(
   const _toValuedParam: (cmdParam: CmdParam | undefined, param: Param, idx: number) => Param =
   (cmdParam, param, idx) => {
     if (!cmdParam) return param
-    if (param.options) return {
-      ...param,
-      value: fuzzyFilter(
-        evalWithContext(cmdParam.value, {idx: idx}) + '',
-        param.options,
-        o => o.value + ''
-      )[0]?.value
+    if (param.options) {
+      const wanted = evalWithContext(cmdParam.value, {idx: idx}) + ''
+      const option = fuzzyFilter(wanted, param.options, o => o.value + '')[0]
+      if (option == null)
+        throw new CommandError(`"${wanted}" is not an option of ${param.name} (${param.options.map(o => o.value).join(', ')})`)
+      return { ...param, value: option.value }
     }
 
     const { written: _, ...rest } = param
     const value = evalWithContext(cmdParam.value, {idx: idx}, param.unit)
+    if (param.dataType == 'number') {
+      if (typeof value != 'number')
+        throw new CommandError(`${param.name} takes a number, not "${value}"`)
+      if (!Number.isFinite(value))
+        throw new CommandError(`${param.name} = ${cmdParam.written} isn't a finite number`)
+    }
     // the field shows what was written, unless it reads differently on each
     // node of the batch (`n*10ms`): then it shows this node's own number
     return typeof value == 'number' && !usesVariables(cmdParam.value)
