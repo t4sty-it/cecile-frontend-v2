@@ -46,5 +46,3 @@ const buildParams: (node: Node, type: NodeType, overrides: Record<string, string
   ...paramData,
   value: overrides[paramData.name] ?? paramData.value
 }))
-
-export const commands = Object.keys(nodes)

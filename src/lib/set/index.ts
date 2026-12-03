@@ -29,16 +29,6 @@ export function subtract<X, Y>(src: Set<X>, sub: Set<Y>): Set<X> {
     )
 }
 
-export function intersect<T>(a: Set<T>, b: Set<T>): Set<T> {
-  const ab = union(a, b)
-  const ka = Object.keys(a)
-  const kb = Object.keys(b)
-  return Object.fromEntries(
-    Object.entries(ab)
-      .filter(([k, _]) => ka.includes(k) && kb.includes(k))
-    )
-}
-
 export function valuesOf<T>(set: Set<T>): T[] {
   return Object.values(set).map(entry => entry._value)
 }
@@ -73,23 +63,6 @@ export function innerJoin<X, Y>(a: Set<X>, b: Set<Y>): Set<[X, Y]> {
     Object.entries(outerJoin(a, b))
       .filter(([_, {_value: value}]) => value[0] != null && value[1] != null)
       .map(e => e as [string, SetEntry<[X, Y]>])
-  )
-}
-
-export function select<X, Y>(a: Set<X>, b: Set<Y>): Set<X> {
-  const kb = Object.keys(b)
-  return Object.fromEntries(
-    Object.entries(a)
-      .filter(([k, _]) => kb.includes(k))
-  )
-}
-
-export function map<T1, T2>(set: Set<T1>, mapFunction: (item: T1, idx: number, items: T1[]) => T2) {
-  const setValues = valuesOf(set)
-  return Object.fromEntries(
-    Object.entries(set)
-      .map(([id, entryValue], idx) =>
-        [id, mapFunction(entryValue._value, idx, setValues)])
   )
 }
 
