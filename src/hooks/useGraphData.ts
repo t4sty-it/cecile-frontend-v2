@@ -13,12 +13,12 @@ import { Imports, registry } from "@/lib/modules/registry";
 import { applyImports, checkDefinitions, definedNamesOf, importsOf, isSatisfied, orphanNames, removeImport } from "@/lib/modules/imports";
 import { ModuleErrorHandler, moduleNodeTypes } from "@/lib/modules/nodeTypes";
 import { useLatest } from "./useLatest";
+import { edgeKey, newId } from "@/lib/id";
 import { descendantIds, GraphData, GROUP_NODE_NAME, groupNodes, PortBuilder, ungroupNode, viewOf } from "@/lib/group";
 import { useHistory } from "@/lib/history/useHistory";
 import { emptyPatch, Patch, toSaved } from "@/lib/patch";
 import { Clip, copyNodes, pasteNodes } from "@/lib/clipboard";
 
-const newId = () => '' + Math.random()
 
 // everything undo/redo restores, kept in one value so an action is one step
 type Snapshot = Patch
@@ -219,7 +219,7 @@ export function useGraphData({ onModuleError }: { onModuleError: ModuleErrorHand
     const langGraphOf = (graph: GraphData) => graphOf<Node, Param>(
       graph.nodes,
       graph.params,
-      graph.edges.map(e => ({id: `${e.src.id}:${e.dst.id}`, src: e.src.id, dst: e.dst.id }))
+      graph.edges.map(e => ({id: edgeKey(e.src.id, e.dst.id), src: e.src.id, dst: e.dst.id }))
     )
     const srcGraph = langGraphOf({ nodes, params, edges })
     // selectors only see the current level; the diff never contains selected

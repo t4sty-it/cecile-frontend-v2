@@ -8,6 +8,7 @@ import * as s from '../set';
 import { isGroup, isPort, pinsOf } from "../group";
 import { Definition, HelpedCommand, MetaCommand, parse } from "./parser";
 import { convert, LiteralUnit, noteToMidi, ParamUnit } from "./units";
+import { edgeKey } from "../id";
 
 type BaseTerm = {
     node: string | null,
@@ -473,7 +474,7 @@ function connect11(srcParams: Param[], dstParams: Param[]): g.Edge[] {
   .map(
     (srcParam, idx) => dstParams[idx]
       ? {
-        id: `${srcParam.id}:${dstParams[idx].id}`,
+        id: edgeKey(srcParam.id, dstParams[idx].id),
         src: srcParam.id,
         dst: dstParams[idx].id
       }
@@ -486,7 +487,7 @@ function connectMM(srcParams: Param[], dstParams: Param[]): g.Edge[] {
   return srcParams.flatMap(
     srcParam => dstParams.map(
       dstParam => ({
-        id: `${srcParam.id}:${dstParam.id}`,
+        id: edgeKey(srcParam.id, dstParam.id),
         src: srcParam.id,
         dst: dstParam.id
       })

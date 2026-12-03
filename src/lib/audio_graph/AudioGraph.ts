@@ -6,9 +6,10 @@ import { Box, boxOf, unbox } from "@/lib/box"
 import { Edge } from "@/data/Edge"
 import { AudioValue, AudioFileValue, CustomAudioNode } from "../commands/node/custom"
 import { Placeholder } from "./Placeholder"
+import { edgeKey } from "@/lib/id"
 
 export type NodeBuilderFunc = (actx: AudioContext) => CustomAudioNode
-const edgeId = (edge: Edge) => `${edge.src.id}:${edge.dst.id}`
+const edgeId = (edge: Edge) => edgeKey(edge.src.id, edge.dst.id)
 
 type AudioParamValue = AudioNode | AudioParam | AudioValue | AudioFileValue
 
@@ -18,7 +19,8 @@ export class AudioGraphError extends Error {}
 function isAudioFileValue(v: unknown): v is AudioFileValue {
   return typeof v == 'object' && v != null && 'setFile' in v
 }
-type AudioEdge = {src: AudioNode, dst: AudioNode | AudioParam}
+// with the ids of the params it connects
+type AudioEdge = {src: AudioNode, dst: AudioNode | AudioParam, srcId: string, dstId: string}
 
 const errorMessage = (e: unknown) => e instanceof Error ? e.message : String(e)
 
@@ -119,8 +121,7 @@ export class AudioGraph {
     if (ids.size == 0) return
     const paramIds = new globalThis.Set([...ids].flatMap(id => this.paramIdsByNode.get(id) ?? []))
 
-    // param ids are numbers as strings: they never contain the separator
-    const edges = valuesOf(this.edges).filter(e => e.id.split(':').some(id => paramIds.has(id)))
+    const edges = valuesOf(this.edges).filter(e => paramIds.has(e.value.srcId) || paramIds.has(e.value.dstId))
     this.deleteAudioEdges(edges)
     this.edges = subtract(this.edges, setOf(edges, e => e.id))
 
@@ -352,7 +353,7 @@ export class AudioGraph {
     }
     else throw new Error('Edge destination is not an audio node or audio param')
 
-    return boxOf({src: audioSrc.value, dst: audioDst.value}, `${src.id}:${dst.id}`)
+    return boxOf({src: audioSrc.value, dst: audioDst.value, srcId: src.id, dstId: dst.id}, edgeKey(src.id, dst.id))
   }
 
 }

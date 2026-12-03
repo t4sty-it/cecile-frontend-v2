@@ -1,4 +1,5 @@
 import { Edge, ParamRef } from "@/data/Edge"
+import { edgeKey } from "@/lib/id"
 import { Node } from "@/data/Node"
 import { Param } from "@/data/Param"
 import { add, Point } from "@/data/Point"
@@ -95,7 +96,7 @@ export function normalize(graph: GraphData, buildPort: PortBuilder): GraphData {
       { src: crossing.src, dst: portParam(params, port, 'input') },
       { src: portParam(params, port, 'output'), dst: crossing.dst },
     ]
-    const key = (e: Edge) => `${e.src.id}:${e.dst.id}`
+    const key = (e: Edge) => edgeKey(e.src.id, e.dst.id)
     const rest = edges.filter(e => e !== crossing)
     const existing = new Set(rest.map(key))
     edges = [...rest, ...rerouted.filter(e => !existing.has(key(e)))]
@@ -163,7 +164,7 @@ export function ungroupNode(graph: GraphData, groupId: string): GraphData {
     return srcs.flatMap(src => dsts.map(dst => ({ src, dst })))
   })
   const kept = graph.edges.filter(e => !portIds.includes(e.src.parentId) && !portIds.includes(e.dst.parentId))
-  const key = (e: Edge) => `${e.src.id}:${e.dst.id}`
+  const key = (e: Edge) => edgeKey(e.src.id, e.dst.id)
   const seen = new Set(kept.map(key))
 
   return {

@@ -1,3 +1,4 @@
+import { newId } from "@/lib/id"
 import { notify } from "./notices"
 import { keyOf, LoadedModule, registry } from "./registry"
 
@@ -56,11 +57,11 @@ const STALE_AFTER = 3 * 60_000
 
 const tabId = () => {
   try {
-    const id = sessionStorage.getItem(TAB_KEY) ?? Math.random().toString(36).slice(2)
+    const id = sessionStorage.getItem(TAB_KEY) ?? newId()
     sessionStorage.setItem(TAB_KEY, id)
     return id
   } catch {
-    return Math.random().toString(36).slice(2)
+    return newId()
   }
 }
 

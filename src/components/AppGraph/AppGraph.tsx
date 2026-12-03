@@ -17,6 +17,7 @@ import { useAudioInputNames } from '@/hooks/useAudioInputNames'
 import { isGroup } from '@/lib/group'
 import { evalParamInput } from '@/lib/lang/exec'
 import { formatValue } from '@/lib/lang/units'
+import { edgeKey } from '@/lib/id'
 
 export default function AppGraph({
   nodes,
@@ -156,7 +157,7 @@ export default function AppGraph({
       <svg className='app-graph__edges'>
         {edges?.map(edge =>
           <AppGraphEdge
-            key={edge.src.id + edge.dst.id}
+            key={edgeKey(edge.src.id, edge.dst.id)}
             src={graph.edgeSrcPos(edge)}
             dst={graph.edgeDstPos(edge)}
           />

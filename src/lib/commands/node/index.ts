@@ -1,6 +1,7 @@
 import { Node } from "@/data/Node";
 import { Param } from "@/data/Param";
 import { Point } from "@/data/Point";
+import { newId } from "@/lib/id";
 
 import { nodes } from "./nodes";
 import { Node as NodeType } from "./node";
@@ -25,7 +26,7 @@ export const buildNode: NodeBuilder = (
   types = nodes,
 ) => {
   const node = {
-    id: nodeOverrides.id ?? '' + Math.random(),
+    id: nodeOverrides.id ?? newId(),
     name: nodeOverrides.name ?? nodeType,
     position: nodeOverrides.position,
     parentId: nodeOverrides.parentId,
@@ -40,7 +41,7 @@ export const buildNode: NodeBuilder = (
 
 const buildParams: (node: Node, type: NodeType, overrides: Record<string, string>) => Param[]
 = (node, type, overrides) => type.params().map(paramData => ({
-  id: Math.random() + '',
+  id: newId(),
   parentId: node.id,
   ...paramData,
   value: overrides[paramData.name] ?? paramData.value
