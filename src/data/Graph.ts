@@ -44,16 +44,16 @@ export class Graph {
 
   public inputParams(node: Node): Param[] {
     return this.params.filter(p =>
-      this.parentNode(p).id === node.id &&
+      p.parentId === node.id &&
       (p.type === 'input' || p.type === 'param')
-    ) ?? []
+    )
   }
 
   public outputParams(node: Node): Param[] {
     return this.params.filter(p =>
-      this.parentNode(p).id === node.id &&
+      p.parentId === node.id &&
       p.type === 'output'
-    ) ?? []
+    )
   }
 
   // where a param's connector sits relative to its node

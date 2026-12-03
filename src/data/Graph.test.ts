@@ -25,3 +25,11 @@ test('collapsed outputs all sit on the first output row', () => {
     { x: 220, y: row }, { x: 220, y: row }, { x: 220, y: row },
   ])
 })
+
+test("a param whose node isn't in the graph doesn't break listing the others", () => {
+  const params = [param('in', 'input'), { ...param('orphan', 'input'), parentId: 'gone' }]
+  const graph = new Graph([{ id: 'n', name: 'x', position: { x: 0, y: 0 } }], params, [])
+
+  expect(graph.inputParams(graph.nodes[0]).map(p => p.id)).toEqual(['in'])
+  expect(graph.outputParams(graph.nodes[0])).toEqual([])
+})
