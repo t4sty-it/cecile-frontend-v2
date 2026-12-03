@@ -62,7 +62,7 @@ export class AudioGraph {
   public init() {
     if (this.actx == null) {
       this.actx = new AudioContext()
-      console.log('audio context initialized')
+      console.debug('audio context initialized')
     }
     // a context made without a user gesture (see reset) starts suspended
     else if (this.actx.state == 'suspended') this.actx.resume()
@@ -193,14 +193,14 @@ export class AudioGraph {
   private reconcileParams(graphParams: Set<Param>, errors: string[]) {
     const paramsToDelete = subtract(this.params, graphParams)
     if (length(paramsToDelete) > 0)
-      console.log(`deleting ${length(paramsToDelete)} params`)
+      console.debug(`deleting ${length(paramsToDelete)} params`)
     valuesOf(paramsToDelete).forEach(p => this.lastFiles.delete(p.id))
     this.params = subtract(this.params, paramsToDelete)
 
     const paramsToCreate = valuesOf(subtract(graphParams, this.params))
       .filter(p => !this.failures.has(p.id))
     if (paramsToCreate.length > 0)
-      console.log(`creating ${paramsToCreate.length} params`)
+      console.debug(`creating ${paramsToCreate.length} params`)
 
     const paramsCreated = setOf(
       this.createAudioParams(paramsToCreate, errors),
@@ -209,7 +209,6 @@ export class AudioGraph {
     this.params = union(this.params, paramsCreated)
 
     const paramsToUpdate = innerJoin(this.params, graphParams)
-    if (length(paramsToUpdate) > 0) console.log(`updating ${length(paramsToUpdate)} params`)
     this.updateParams(valuesOf(paramsToUpdate), errors)
   }
 
@@ -247,7 +246,7 @@ export class AudioGraph {
 
         // prevent useless updates when moving nodes around
         if (Math.abs(audioParam.value - param.value) > 0.00001) {
-          console.log('updating audio param value to', param.value)
+          console.debug('updating audio param value to', param.value)
           audioParam.setValueAtTime(param.value, this.actx!.currentTime)
           touch()
           // audioParam.value = param.value
@@ -262,7 +261,7 @@ export class AudioGraph {
         throw new Error('Trying to set value of an audio node to a string')
       if ('value' in audioParam && audioParam.value != param.value) {
         audioParam.value = param.value
-        console.log('Update string param to', param.value)
+        console.debug('updating string param to', param.value)
         touch()
       }
     }
@@ -319,7 +318,7 @@ export class AudioGraph {
       const {src, dst} = unbox(e)
       try {
         src.disconnect(dst as AudioNode /* ts-stfu */)
-        console.log(`disconnect ${e.id}`)
+        console.debug(`disconnect ${e.id}`)
       } catch (err) {
         // already cut, e.g. by its node's dispose(): nothing left to undo
         console.warn(`couldn't disconnect ${e.id}`, err)
@@ -349,7 +348,7 @@ export class AudioGraph {
 
     if (audioDst.value instanceof AudioNode || audioDst.value instanceof AudioParam) {
       audioSrc.value.connect(audioDst.value as AudioNode /* ts-stfu */)
-      console.log(`connect ${audioSrc.id}:${audioDst.id}`)
+      console.debug(`connect ${audioSrc.id}:${audioDst.id}`)
     }
     else throw new Error('Edge destination is not an audio node or audio param')
 
