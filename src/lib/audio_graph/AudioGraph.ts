@@ -12,10 +12,15 @@ const edgeId = (edge: Edge) => `${edge.src.id}:${edge.dst.id}`
 
 type AudioParamValue = AudioNode | AudioParam | AudioValue | AudioFileValue
 
+// some params or edges couldn't be applied; everything else was
+export class AudioGraphError extends Error {}
+
 function isAudioFileValue(v: unknown): v is AudioFileValue {
   return typeof v == 'object' && v != null && 'setFile' in v
 }
-type AudioEdge = {src: AudioNode | AudioParam, dst: AudioNode | AudioParam}
+type AudioEdge = {src: AudioNode, dst: AudioNode | AudioParam}
+
+const errorMessage = (e: unknown) => e instanceof Error ? e.message : String(e)
 
 export class AudioGraph {
 
@@ -49,6 +54,8 @@ export class AudioGraph {
   private paramIdsByNode = new Map<string, string[]>()
   private placeholders = new globalThis.Set<string>()
   private broken = new globalThis.Set<string>()
+  // params and edges that couldn't be built or updated, by id, with why
+  private failures = new Map<string, string>()
 
   public init() {
     if (this.actx == null) {
@@ -72,9 +79,18 @@ export class AudioGraph {
       .filter(([id, name]) => !this.broken.has(id) && this.placeholders.has(id) == (this.resolve(name) != null))
       .map(([id]) => id))
 
+    const errors: string[] = []
+    const graphParams = setOf(graph.params, p => p.id)
+    const graphEdges = setOf(graph.edges, edgeId)
+
+    // failures are only retried once the item leaves the graph and comes back
+    this.failures.forEach((_, id) => {
+      if (graphParams[id] == null && graphEdges[id] == null) this.failures.delete(id)
+    })
+
     const deletedNodes = this.reconcileNodes(setOf(graph.nodes, n => n.id), graph.params)
-    this.reconcileParams(setOf(graph.params, p => p.id))
-    this.reconcileEdges(setOf(graph.edges, edgeId))
+    this.reconcileParams(graphParams, errors)
+    this.reconcileEdges(graphEdges, errors)
 
     // only once their edges are gone: disconnecting an edge whose source
     // dispose() already cut would throw
@@ -82,6 +98,18 @@ export class AudioGraph {
       unbox(n).dispose()
       this.forget(n.id)
     })
+
+    // everything that could be applied was, and recorded as such: reported
+    // once all the rest is consistent
+    if (errors.length > 0) throw new AudioGraphError(errors.join('; '))
+  }
+
+  // Records a failure on a param or edge, telling whether it's new (so it's
+  // reported once, not on every reconcile)
+  private fail(id: string, message: string, errors: string[]) {
+    if (this.failures.get(id) == message) return
+    this.failures.set(id, message)
+    errors.push(message)
   }
 
   // Drops the given nodes, their params and edges, so the next reconcile
@@ -96,8 +124,13 @@ export class AudioGraph {
     this.deleteAudioEdges(edges)
     this.edges = subtract(this.edges, setOf(edges, e => e.id))
 
+    edges.forEach(e => this.failures.delete(e.id))
+
     this.params = subtract(this.params, setOf(valuesOf(this.params).filter(p => paramIds.has(p.id)), p => p.id))
-    paramIds.forEach(id => this.lastFiles.delete(id))
+    paramIds.forEach(id => {
+      this.lastFiles.delete(id)
+      this.failures.delete(id)
+    })
 
     const nodes = valuesOf(this.nodes).filter(n => ids.has(n.id))
     this.nodes = subtract(this.nodes, setOf(nodes, n => n.id))
@@ -121,6 +154,7 @@ export class AudioGraph {
     this.paramIdsByNode.clear()
     this.placeholders.clear()
     this.broken.clear()
+    this.failures.clear()
   }
 
   // the nodes currently built for real, i.e. not as placeholders
@@ -141,39 +175,41 @@ export class AudioGraph {
     if (this.actx == null) throw 'Audio Graph not inizialized'
   }
 
-  private reconcileEdges(graphEdges: Set<Edge>) {
+  private reconcileEdges(graphEdges: Set<Edge>, errors: string[]) {
     const edgesToDelete = subtract(this.edges, graphEdges)
     this.deleteAudioEdges(valuesOf(edgesToDelete))
     this.edges = subtract(this.edges, edgesToDelete)
 
-    const edgesToCreate = subtract(graphEdges, this.edges)
+    const edgesToCreate = valuesOf(subtract(graphEdges, this.edges))
+      .filter(e => !this.failures.has(edgeId(e)))
     const createdEdges = setOf(
-      this.createAudioEdges(valuesOf(edgesToCreate)),
+      this.createAudioEdges(edgesToCreate, errors),
       box => box.id
     )
     this.edges = union(this.edges, createdEdges)
   }
 
-  private reconcileParams(graphParams: Set<Param>) {
+  private reconcileParams(graphParams: Set<Param>, errors: string[]) {
     const paramsToDelete = subtract(this.params, graphParams)
     if (length(paramsToDelete) > 0)
       console.log(`deleting ${length(paramsToDelete)} params`)
     valuesOf(paramsToDelete).forEach(p => this.lastFiles.delete(p.id))
     this.params = subtract(this.params, paramsToDelete)
 
-    const paramsToCreate = subtract(graphParams, this.params)
-    if (length(paramsToCreate) > 0)
-      console.log(`creating ${length(paramsToCreate)} params`)
+    const paramsToCreate = valuesOf(subtract(graphParams, this.params))
+      .filter(p => !this.failures.has(p.id))
+    if (paramsToCreate.length > 0)
+      console.log(`creating ${paramsToCreate.length} params`)
 
     const paramsCreated = setOf(
-      this.createAudioParams(valuesOf(paramsToCreate)),
+      this.createAudioParams(paramsToCreate, errors),
       box => box.id
     )
     this.params = union(this.params, paramsCreated)
 
     const paramsToUpdate = innerJoin(this.params, graphParams)
     if (length(paramsToUpdate) > 0) console.log(`updating ${length(paramsToUpdate)} params`)
-    this.updateParams(valuesOf(paramsToUpdate))
+    this.updateParams(valuesOf(paramsToUpdate), errors)
   }
 
   private reconcileNodes(graphNodes: Set<Node>, params: Param[]): Set<Box<CustomAudioNode>> {
@@ -189,8 +225,15 @@ export class AudioGraph {
     return nodesToDelete
   }
 
-  private updateParams(pairs: [Box<AudioParamValue>, Param][]) {
-    pairs.forEach(([ap, gp]) => this.updateParam(ap, gp))
+  private updateParams(pairs: [Box<AudioParamValue>, Param][], errors: string[]) {
+    pairs.forEach(([ap, gp]) => {
+      try {
+        this.updateParam(ap, gp)
+        this.failures.delete(gp.id)
+      } catch (e) {
+        this.fail(gp.id, `couldn't set ${gp.name}: ${errorMessage(e)}`, errors)
+      }
+    })
   }
 
   private updateParam(ap: Box<AudioParamValue>, param: Param) {
@@ -256,48 +299,60 @@ export class AudioGraph {
     return boxOf(an, gn.id)
   }
 
-  private createAudioParams(params: Param[]): Box<AudioParamValue>[] {
-    return params
-    .map(param => {
+  // the params that can't be built are left out, and recorded as failures
+  private createAudioParams(params: Param[], errors: string[]): Box<AudioParamValue>[] {
+    return params.flatMap(param => {
       const audioNode = valueOf(this.nodes, param.parentId)?.value
-      if (audioNode == null) throw 'Missing audio node'
-      const audioParam = audioNode.params[param.name]
-        return boxOf(audioParam, param.id)
+      const audioParam = audioNode?.params[param.name]
+      if (audioParam == null) {
+        const node = this.nodeNames.get(param.parentId) ?? param.parentId
+        this.fail(param.id, `${node} has no param ${param.name}`, errors)
+        return []
+      }
+      return [boxOf(audioParam, param.id)]
     })
   }
 
-  private deleteAudioEdges(edges: Box<AudioEdge>[]): Box<AudioEdge>[] {
-    return edges.map(e => {
+  private deleteAudioEdges(edges: Box<AudioEdge>[]) {
+    edges.forEach(e => {
       const {src, dst} = unbox(e)
-      if (!(src instanceof AudioNode)) throw 'Edge source is not an audionode'
-      src.disconnect(dst as AudioNode /* ts-stfu */)
-      console.log(`disconnect ${e.id}`)
-      return e
+      try {
+        src.disconnect(dst as AudioNode /* ts-stfu */)
+        console.log(`disconnect ${e.id}`)
+      } catch (err) {
+        // already cut, e.g. by its node's dispose(): nothing left to undo
+        console.warn(`couldn't disconnect ${e.id}`, err)
+      }
     })
   }
 
-  private createAudioEdges(edges: Edge[]): Box<AudioEdge>[] {
-    return edges.map(({src, dst}) => {
-      const audioSrc = valueOf(this.params, src.id) ?? valueOf(this.nodes, src.id)
-      if (audioSrc == null) throw `Edge source not found: ${src.id}`
-      const audioDst = valueOf(this.params, dst.id) ?? valueOf(this.nodes, dst.id)
-      if (audioDst == null) throw `Edge destination not found: ${dst.id}`
-
-      if (!(audioSrc.value instanceof AudioNode)) throw 'Edge source is not an audionode'
-
-      if (audioDst.value instanceof AudioNode || audioDst.value instanceof AudioParam) {
-        audioSrc.value.connect(audioDst.value as AudioNode /* ts-stfu */)
-        console.log(`connect ${audioSrc.id}:${audioDst.id}`)
+  // the edges that can't be connected are left out, and recorded as failures
+  private createAudioEdges(edges: Edge[], errors: string[]): Box<AudioEdge>[] {
+    return edges.flatMap(edge => {
+      try {
+        return [this.createAudioEdge(edge)]
+      } catch (e) {
+        this.fail(edgeId(edge), `couldn't connect ${edge.src.name} to ${edge.dst.name}: ${errorMessage(e)}`, errors)
+        return []
       }
-      else {
-        console.error('Edge destination not and audio node or audio param', {
-          audioSrc, audioDst
-        })
-        throw 'Edge destination is not an audionode or audio param'
-      }
-
-      return boxOf({src: audioSrc.value, dst: audioDst.value}, `${src.id}:${dst.id}`)
     })
+  }
+
+  private createAudioEdge({src, dst}: Edge): Box<AudioEdge> {
+    const audioSrc = valueOf(this.params, src.id) ?? valueOf(this.nodes, src.id)
+    if (audioSrc == null) throw `Edge source not found: ${src.id}`
+    const audioDst = valueOf(this.params, dst.id) ?? valueOf(this.nodes, dst.id)
+    if (audioDst == null) throw `Edge destination not found: ${dst.id}`
+
+    if (!(audioSrc.value instanceof AudioNode)) throw 'Edge source is not an audionode'
+
+    if (audioDst.value instanceof AudioNode || audioDst.value instanceof AudioParam) {
+      audioSrc.value.connect(audioDst.value as AudioNode /* ts-stfu */)
+      console.log(`connect ${audioSrc.id}:${audioDst.id}`)
+    }
+    else throw 'Edge destination is not an audionode or audio param'
+
+    return boxOf({src: audioSrc.value, dst: audioDst.value}, `${src.id}:${dst.id}`)
   }
 
 }
