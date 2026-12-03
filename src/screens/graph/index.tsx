@@ -10,12 +10,11 @@ import { useMousePositionRef } from "@/hooks/useMousePosition";
 import { buildNode } from "@/lib/commands/node";
 import { MidiLearnResult } from "@/lib/midi/learn";
 import { fuzzyFind } from "@/utils/fuzzyFind";
-import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import { ancestry, isGroup, viewOf } from "@/lib/group";
 import { useSelectionStore } from "@/contexts/SelectionContext";
 import { Outlet, useNavigate } from "react-router-dom";
-import { useAudioGraph } from "@/hooks/useAudioGraph";
-import { AudioNodeSpec } from "@/lib/audio_graph/AudioGraph";
+import { useAudioSync } from "@/hooks/useAudioSync";
 import CommandPalette from "@/components/CommandPalette/CommandPalette";
 import { usePlacement } from "@/hooks/usePlacement";
 import AppMenu from "@/components/AppMenu/AppMenu";
@@ -25,10 +24,9 @@ import SavePatchDialog from "@/components/PatchDialog/SavePatchDialog";
 import LoadPatchDialog from "@/components/PatchDialog/LoadPatchDialog";
 import { Patch } from "@/lib/patch";
 import { Clip } from "@/lib/clipboard";
-import { keyOf, loadImports, registry } from "@/lib/modules/registry";
+import { loadImports, registry } from "@/lib/modules/registry";
 import { reportModuleError } from "@/lib/modules/blame";
 import { notify } from "@/lib/modules/notices";
-import { useModuleBlame } from "@/hooks/useModuleBlame";
 import Notices from "@/components/Notices/Notices";
 import ErrorBoundary from "@/components/ErrorBoundary/ErrorBoundary";
 
@@ -37,12 +35,7 @@ import './graph-page.scss'
 export default function GraphPage() {
 
   const graph = useGraphData({ onModuleError: reportModuleError })
-  // module node types appear as modules load: placeholders until then
-  const registryVersion = useSyncExternalStore(registry.subscribe, () => registry.version)
-  const [audioGraph, initialized] = useAudioGraph(name => graph.nodeTypes[name]?.build)
-  // bumped when the audio graph starts over, to rebuild it
-  const [audioResets, setAudioResets] = useState(0)
-  const { afterReconcile } = useModuleBlame(audioGraph, graph.modules, () => setAudioResets(n => n + 1))
+  useAudioSync(graph)
   const inputRef = useRef<ConsoleInputHandle>(null)
 
   const mousePositionRef = useMousePositionRef()
@@ -166,37 +159,6 @@ export default function GraphPage() {
     [['Meta', 'Shift', 'z'], redo],
     [['Control', 'y'], redo],
   ])
-
-  // An alias now standing for other code (a local module imported again, an
-  // undo across such an import): rebuild its nodes with that code. Before the
-  // reconcile below, which then builds them.
-  const lastModules = useRef(graph.modules)
-  useEffect(() => {
-    const last = lastModules.current
-    lastModules.current = graph.modules
-    const changed = new Set(Object.entries(graph.modules)
-      .filter(([alias, ref]) => last[alias] !== undefined && keyOf(last[alias]) != keyOf(ref))
-      .map(([alias]) => alias))
-    if (changed.size > 0)
-      audioGraph.current.invalidate(graph.nodes.filter(n => changed.has(n.name)).map(n => n.id))
-  }, [audioGraph, graph.modules, graph.nodes])
-
-  // what the audio graph needs of the nodes, kept the same while only their
-  // positions change: dragging nodes around doesn't reconcile on every frame
-  const audioNodesJson = JSON.stringify(graph.nodes.filter(n => !isGroup(n)).map(({ id, name }) => ({ id, name })))
-  const audioNodes = useMemo(() => JSON.parse(audioNodesJson) as AudioNodeSpec[], [audioNodesJson])
-
-  useEffect(() => {
-    if (!initialized) return
-    // thrown out of an effect, an error would take the page and the patch with it
-    try {
-      audioGraph.current.reconcile({ nodes: audioNodes, params: graph.params, edges: graph.edges })
-    } catch (e) {
-      console.error('audio graph reconcile failed', e)
-      notify(`Audio engine error: ${e instanceof Error ? e.message : String(e)}`)
-    }
-    afterReconcile()
-  }, [initialized, audioGraph, audioNodes, graph.params, graph.edges, registryVersion, audioResets, afterReconcile])
 
   const docsContext: DocsOutletContext = {
     loadCommand: cmd => inputRef.current?.load(cmd),
