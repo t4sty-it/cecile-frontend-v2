@@ -161,6 +161,18 @@ export class AudioGraph {
   public reset() {
     this.actx?.close().catch(() => {})
     this.actx = new AudioContext()
+    this.forgetAll()
+  }
+
+  // Stops the sound and frees the audio thread, e.g. when leaving the
+  // editor; init() starts over with a new context.
+  public close() {
+    this.actx?.close().catch(() => {})
+    this.actx = undefined
+    this.forgetAll()
+  }
+
+  private forgetAll() {
     this.nodes = setOf<Box<CustomAudioNode>>([], () => '')
     this.params = setOf<Box<AudioParamValue>>([], () => '')
     this.edges = setOf<Box<AudioEdge>>([], () => '')
