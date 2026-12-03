@@ -1,4 +1,4 @@
-import { Set, setOf } from "../set"
+import { IdSet, setOf } from "../set"
 import * as set from '../set'
 
 export type Signed<T extends object> = T & {id: string}
@@ -7,17 +7,17 @@ export type Child<T extends object> = Signed<T> & { parentId: string }
 export type Edge = Signed<{src: string, dst: string}>
 
 export type Graph<N extends Signed<object>, P extends Child<object>> = {
-  nodes: Set<N>,
-  params: Set<P>,
-  edges: Set<Edge>
+  nodes: IdSet<N>,
+  params: IdSet<P>,
+  edges: IdSet<Edge>
 }
 
 export function graphOf
 <N extends Signed<object>, P extends Child<object>>
 (
-  nodes: N[] | Set<N>,
-  params: P[] | Set<P>,
-  edges: Edge[] | Set<Edge>
+  nodes: N[] | IdSet<N>,
+  params: P[] | IdSet<P>,
+  edges: Edge[] | IdSet<Edge>
 ): Graph<N, P>
 {
   return {

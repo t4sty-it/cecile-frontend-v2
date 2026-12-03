@@ -41,11 +41,11 @@ Language shape (see the grammar for the authoritative syntax):
 
 Node/param matching for selectors and param assignment uses fuzzy matching (`src/utils/fuzzyFind.ts`), not exact string matching — this is intentional so short/abbreviated commands work.
 
-### Data model: immutable graph + "Set" helper
+### Data model: immutable graph + "IdSet" helper
 
 The domain model (`src/data/{Node,Param,Edge,Graph,Point}.ts`) is plain, serializable data — nodes/params/edges are identified by string `id`s, params reference their owning node via `parentId`, and edges connect params (`src`/`dst`), not nodes directly (so wires connect to specific inlets/outlets). In `data/Edge` they hold `ParamRef`s, copies of only the fields that never change (id, parentId, name, type): read values from the params; in `lib/graph` and saved patches they are param ids.
 
-`src/lib/set/` implements a small `Record<id, {id, _value}>`-backed "Set" abstraction with `union`/`subtract`/`intersect`/`innerJoin`/`filter`/`map`, used everywhere graphs are diffed (e.g. reconciling which audio nodes to create/destroy). `src/lib/graph/` builds on top of `Set` to represent a `{nodes, params, edges}` triple generically (used by the language layer), which is distinct from `src/data/Graph.ts`'s `Graph` class (a plain-array, UI-facing version used for rendering/layout — has helpers like `inputParams`/`outputParams`/`edgeSrcPos`).
+`src/lib/set/` implements a small `Record<id, {id, _value}>`-backed `IdSet` abstraction (named so it does not shadow the built-in `Set`) with `union`/`subtract`/`innerJoin`/`filter`, used everywhere graphs are diffed (e.g. reconciling which audio nodes to create/destroy). `src/lib/graph/` builds on top of `IdSet` to represent a `{nodes, params, edges}` triple generically (used by the language layer), which is distinct from `src/data/Graph.ts`'s `Graph` class (a plain-array, UI-facing version used for rendering/layout — has helpers like `inputParams`/`outputParams`/`edgeSrcPos`).
 
 Command execution flow (`src/hooks/useGraphData.ts`): the current UI graph is turned into a `lib/graph` `Graph`, `exec()` produces a *diff* graph from the command, and the diff is unioned back into the UI state (nodes/params/edges are all plain React state arrays).
 

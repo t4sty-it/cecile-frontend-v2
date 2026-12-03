@@ -1,4 +1,5 @@
-export type Set<T> = Record<string, SetEntry<T>>
+// records keyed by id: not the built-in Set, hence the name
+export type IdSet<T> = Record<string, SetEntry<T>>
 
 type SetEntry<T> = {id: string, _value: T}
 function entryOf<T>(obj: T, id: string): SetEntry<T> {
@@ -8,7 +9,7 @@ function entryOf<T>(obj: T, id: string): SetEntry<T> {
   }
 } 
 
-export function setOf<T>(objs: T[], id: (obj: T) => string): Set<T> {
+export function setOf<T>(objs: T[], id: (obj: T) => string): IdSet<T> {
   return Object.fromEntries(
     objs.map(obj => [
       id(obj),
@@ -17,11 +18,11 @@ export function setOf<T>(objs: T[], id: (obj: T) => string): Set<T> {
   )
 }
 
-export function union<T>(a: Set<T>, b: Set<T>): Set<T> {
+export function union<T>(a: IdSet<T>, b: IdSet<T>): IdSet<T> {
   return {...a, ...b}
 }
 
-export function subtract<X, Y>(src: Set<X>, sub: Set<Y>): Set<X> {
+export function subtract<X, Y>(src: IdSet<X>, sub: IdSet<Y>): IdSet<X> {
   const kSub = Object.keys(sub)
   return Object.fromEntries(
     Object.entries(src)
@@ -29,15 +30,15 @@ export function subtract<X, Y>(src: Set<X>, sub: Set<Y>): Set<X> {
     )
 }
 
-export function valuesOf<T>(set: Set<T>): T[] {
+export function valuesOf<T>(set: IdSet<T>): T[] {
   return Object.values(set).map(entry => entry._value)
 }
 
-export function valueOf<T>(set: Set<T>, id: string): T | null {
+export function valueOf<T>(set: IdSet<T>, id: string): T | null {
   return set[id]?._value
 }
 
-export function outerJoin<X, Y>(a: Set<X>, b: Set<Y>): Set<[X|null, Y|null]> {
+export function outerJoin<X, Y>(a: IdSet<X>, b: IdSet<Y>): IdSet<[X|null, Y|null]> {
   const ka = Object.keys(a)
   const kb = Object.keys(b)
 
@@ -58,7 +59,7 @@ export function outerJoin<X, Y>(a: Set<X>, b: Set<Y>): Set<[X|null, Y|null]> {
   )
 }
 
-export function innerJoin<X, Y>(a: Set<X>, b: Set<Y>): Set<[X, Y]> {
+export function innerJoin<X, Y>(a: IdSet<X>, b: IdSet<Y>): IdSet<[X, Y]> {
   return Object.fromEntries(
     Object.entries(outerJoin(a, b))
       .filter(([_, {_value: value}]) => value[0] != null && value[1] != null)
@@ -67,9 +68,9 @@ export function innerJoin<X, Y>(a: Set<X>, b: Set<Y>): Set<[X, Y]> {
 }
 
 export function filter<T>(
-  set: Set<T>,
+  set: IdSet<T>,
   filterFunction: (item: T, idx: number, items: T[]) => boolean
-): Set<T> {
+): IdSet<T> {
   const setValues = valuesOf(set)
   return Object.fromEntries(
     Object.entries(set)
@@ -78,6 +79,6 @@ export function filter<T>(
   )
 }
 
-export function length<T>(set: Set<T>): number {
+export function length<T>(set: IdSet<T>): number {
   return Object.entries(set).length
 }

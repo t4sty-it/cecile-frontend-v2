@@ -1,6 +1,6 @@
 import { Graph } from "@/data/Graph"
 import { Param, isNumberParamData, isStringParamData, isFileParamData } from "@/data/Param"
-import { setOf, subtract, innerJoin, valuesOf, valueOf, union, Set, length } from "@/lib/set"
+import { setOf, subtract, innerJoin, valuesOf, valueOf, union, IdSet, length } from "@/lib/set"
 import { Node } from "@/data/Node"
 import { Box, boxOf, unbox } from "@/lib/box"
 import { Edge } from "@/data/Edge"
@@ -37,7 +37,7 @@ export class AudioGraph {
 
   // told when a node is created or one of its values changes, e.g. to know
   // which module to blame when the audio thread hangs
-  private touchListeners = new globalThis.Set<(node: { id: string, name: string }) => void>()
+  private touchListeners = new Set<(node: { id: string, name: string }) => void>()
 
   public onTouch(listener: (node: { id: string, name: string }) => void): () => void {
     this.touchListeners.add(listener)
@@ -60,8 +60,8 @@ export class AudioGraph {
   // retried on every reconcile)
   private nodeNames = new Map<string, string>()
   private paramIdsByNode = new Map<string, string[]>()
-  private placeholders = new globalThis.Set<string>()
-  private broken = new globalThis.Set<string>()
+  private placeholders = new Set<string>()
+  private broken = new Set<string>()
   // params and edges that couldn't be built or updated, by id, with why
   private failures = new Map<string, string>()
 
@@ -123,9 +123,9 @@ export class AudioGraph {
   // Drops the given nodes, their params and edges, so the next reconcile
   // builds them again, e.g. once their module has loaded or got blocked.
   public invalidate(nodeIds: string[]) {
-    const ids = new globalThis.Set(nodeIds.filter(id => valueOf(this.nodes, id) != null))
+    const ids = new Set(nodeIds.filter(id => valueOf(this.nodes, id) != null))
     if (ids.size == 0) return
-    const paramIds = new globalThis.Set([...ids].flatMap(id => this.paramIdsByNode.get(id) ?? []))
+    const paramIds = new Set([...ids].flatMap(id => this.paramIdsByNode.get(id) ?? []))
 
     const edges = valuesOf(this.edges).filter(e => paramIds.has(e.value.srcId) || paramIds.has(e.value.dstId))
     this.deleteAudioEdges(edges)
@@ -182,7 +182,7 @@ export class AudioGraph {
     if (this.actx == null) throw new Error('Audio graph not initialized')
   }
 
-  private reconcileEdges(graphEdges: Set<Edge>, errors: string[]) {
+  private reconcileEdges(graphEdges: IdSet<Edge>, errors: string[]) {
     const edgesToDelete = subtract(this.edges, graphEdges)
     this.deleteAudioEdges(valuesOf(edgesToDelete))
     this.edges = subtract(this.edges, edgesToDelete)
@@ -196,7 +196,7 @@ export class AudioGraph {
     this.edges = union(this.edges, createdEdges)
   }
 
-  private reconcileParams(graphParams: Set<Param>, errors: string[]) {
+  private reconcileParams(graphParams: IdSet<Param>, errors: string[]) {
     const paramsToDelete = subtract(this.params, graphParams)
     if (length(paramsToDelete) > 0)
       console.debug(`deleting ${length(paramsToDelete)} params`)
@@ -218,7 +218,7 @@ export class AudioGraph {
     this.updateParams(valuesOf(paramsToUpdate), errors)
   }
 
-  private reconcileNodes(graphNodes: Set<Node>, params: Param[]): Set<Box<CustomAudioNode>> {
+  private reconcileNodes(graphNodes: IdSet<Node>, params: Param[]): IdSet<Box<CustomAudioNode>> {
     const nodesToCreate = subtract(graphNodes, this.nodes)
     const nodesCreated = setOf(
       valuesOf(nodesToCreate).map(n => this.createAudioNode(n, params.filter(p => p.parentId == n.id))),
