@@ -65,9 +65,8 @@ Extend `CustomAudioNode`. The base class already provides:
   `midi/base.ts`.
 - **Use a started `ConstantSourceNode` to drive a value.** A `GainNode` with nothing connected
   outputs silence whatever its `gain` is. Map the source's `offset` as the param.
-- **`this.connect(x)` connects the *input*.** The base class copies `this.out.connect`
-  onto `this` without binding it, so the call still runs on `this` (`this.in`). `gain.ts`
-  and `display.ts` rely on this to wire `in → out` and `in → analyser`. To feed the outlet,
+- **`this.connect(x)` connects the *input*.** The node itself is `this.in`, so `gain.ts`
+  and `display.ts` use it to wire `in → out` and `in → analyser`. To feed the outlet,
   connect into `this.out` explicitly. The reconciler wires edges from the object mapped as
   `output`, so that is what other modules hear.
 

@@ -24,7 +24,6 @@ export class CustomAudioNode extends GainNode {
     this.in = this
 
     this.out = this.own(new GainNode(actx, {gain: 1}))
-    this.connect = this.out.connect
   }
 
   public params: Record<string, AudioValue | AudioFileValue | AudioParam | AudioNode> = {}
