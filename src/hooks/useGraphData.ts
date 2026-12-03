@@ -3,7 +3,7 @@ import { Param } from "@/data/Param";
 import { add, Point } from "@/data/Point";
 import { graphOf, union, valuesOf } from "@/lib/graph";
 import { execProgram } from "@/lib/lang";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { nodes as builtinNodes } from '@/lib/commands/node/nodes'
 import { buildNode } from "@/lib/commands/node";
 import { Node as NodeType } from "@/lib/commands/node/node";
@@ -38,8 +38,12 @@ export function useGraphData({ onModuleError }: { onModuleError: ModuleErrorHand
   const snapshotRef = useLatest(snapshot)
   const [error, setError] = useState<string | null>(null)
   // node types change as modules load or get blocked
-  useSyncExternalStore(registry.subscribe, () => registry.version)
-  const nodeTypes = nodeTypesOf(modules, onModuleError)
+  const registryVersion = useSyncExternalStore(registry.subscribe, () => registry.version)
+  const nodeTypes = useMemo(
+    () => nodeTypesOf(modules, onModuleError),
+    // registryVersion: what moduleNodeTypes reads from the registry changed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [modules, onModuleError, registryVersion])
 
   const change = (f: (s: Snapshot) => Snapshot) => {
     push(f)
@@ -131,13 +135,13 @@ export function useGraphData({ onModuleError }: { onModuleError: ModuleErrorHand
 
   const removeNodes = (ids: string[]) => {
     change(s => {
-      const removed = descendantIds(s.nodes, ids)
+      const removed = new Set(descendantIds(s.nodes, ids))
       return {
         ...s,
-        nodes: s.nodes.filter(node => !removed.includes(node.id)),
-        params: s.params.filter(param => !removed.includes(param.parentId)),
+        nodes: s.nodes.filter(node => !removed.has(node.id)),
+        params: s.params.filter(param => !removed.has(param.parentId)),
         edges: s.edges.filter(edge =>
-          !removed.includes(edge.src.parentId) && !removed.includes(edge.dst.parentId)),
+          !removed.has(edge.src.parentId) && !removed.has(edge.dst.parentId)),
       }
     })
   }
