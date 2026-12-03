@@ -9,7 +9,7 @@ import { useMidiLearn } from "@/hooks/useMidiLearn";
 import { useMousePositionRef } from "@/hooks/useMousePosition";
 import { buildNode } from "@/lib/commands/node";
 import { MidiLearnResult } from "@/lib/midi/learn";
-import { fuzzyFind } from "@/utils/fuzzyFind";
+import { hintsFor } from "@/lib/lang/hints";
 import { Fragment, useMemo, useRef, useState } from "react";
 import { ancestry, isGroup, viewOf } from "@/lib/group";
 import { useSelectionStore } from "@/contexts/SelectionContext";
@@ -173,20 +173,8 @@ export default function GraphPage() {
   
   const [hints, setHints] = useState<string[]>([])
   const onInput = (input: string) => {
-    if (input.length > 0) {
-      graph.clearError()
-
-      const tokens = input.split(/\W/)
-      const tail = tokens.at(-1) ?? ''
-      const head = input.length > tail.length
-        ? input.slice(0, input.length - tail.length)
-        : ''
-      const availableCommands = () => [...Object.keys(graph.definitions), ...Object.keys(graph.nodeTypes)]
-      if (tail.length > 0)
-        setHints(fuzzyFind(tail, availableCommands()).map(r => head + r))
-      else setHints([])
-    }
-    else setHints([])
+    if (input.length > 0) graph.clearError()
+    setHints(hintsFor(input, [...Object.keys(graph.definitions), ...Object.keys(graph.nodeTypes)]))
   }
 
   return (
