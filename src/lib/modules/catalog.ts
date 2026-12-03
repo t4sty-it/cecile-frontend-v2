@@ -146,36 +146,30 @@ export async function fetchStars(repository: string | undefined): Promise<number
   }
 }
 
-// relative urls in the README being rendered resolve against this, the
-// package's files: they'd point into Cécile otherwise
-let readmeBase: string | undefined
-
-// a README is written by anyone: sanitized, and its links open elsewhere so
+// A README is written by anyone: sanitized, and its links open elsewhere so
 // following one never loses the patch. Images still load from anywhere
-// (badges), but tell their host nothing of the page
-DOMPurify.addHook('afterSanitizeAttributes', node => {
-  for (const attr of ['href', 'src']) {
-    const value = node.getAttribute(attr)
-    if (value && readmeBase && !/^[a-z][a-z0-9+.-]*:|^#|^\/\//i.test(value))
-      node.setAttribute(attr, new URL(value, readmeBase).href)
-  }
-  if (node.tagName == 'A') {
-    node.setAttribute('target', '_blank')
-    node.setAttribute('rel', 'noopener noreferrer')
-  }
-  if (node.tagName == 'IMG') node.setAttribute('referrerpolicy', 'no-referrer')
-})
-
+// (badges), but tell their host nothing of the page. Relative urls resolve
+// against the package's files: they'd point into Cécile otherwise.
 export function renderReadme(markdown: string, pkg: string, version: string): string {
-  readmeBase = `https://cdn.jsdelivr.net/npm/${pkg}@${version}/`
-  try {
-    return DOMPurify.sanitize(marked.parse(markdown, { async: false }), {
-      // no styles, or a README could draw over the whole page (position:
-      // fixed) and pass for Cécile; no forms either, for the same reason
-      FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select'],
-      FORBID_ATTR: ['style'],
-    })
-  } finally {
-    readmeBase = undefined
-  }
+  const base = `https://cdn.jsdelivr.net/npm/${pkg}@${version}/`
+  // an instance of its own, so the hook (and its base) affects nothing else
+  const purify = DOMPurify(window)
+  purify.addHook('afterSanitizeAttributes', node => {
+    for (const attr of ['href', 'src']) {
+      const value = node.getAttribute(attr)
+      if (value && !/^[a-z][a-z0-9+.-]*:|^#|^\/\//i.test(value))
+        node.setAttribute(attr, new URL(value, base).href)
+    }
+    if (node.tagName == 'A') {
+      node.setAttribute('target', '_blank')
+      node.setAttribute('rel', 'noopener noreferrer')
+    }
+    if (node.tagName == 'IMG') node.setAttribute('referrerpolicy', 'no-referrer')
+  })
+  return purify.sanitize(marked.parse(markdown, { async: false }), {
+    // no styles, or a README could draw over the whole page (position:
+    // fixed) and pass for Cécile; no forms either, for the same reason
+    FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select'],
+    FORBID_ATTR: ['style'],
+  })
 }
