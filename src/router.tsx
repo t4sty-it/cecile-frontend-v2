@@ -6,11 +6,13 @@ import GraphPage from './screens/graph/index.tsx';
 import { SelectionProvider } from './contexts/SelectionContext.tsx';
 import DocsOverlay from './components/DocsOverlay/DocsOverlay.tsx';
 import LibrariesOverlay from './components/LibrariesOverlay/LibrariesOverlay.tsx';
+import ErrorPage from './screens/error/index.tsx';
 
 export const router = createBrowserRouter([
   {
     path: "/",
     element: <App />,
+    errorElement: <ErrorPage/>,
     children: [
       {
         index: true,

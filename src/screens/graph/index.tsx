@@ -30,6 +30,7 @@ import { reportModuleError } from "@/lib/modules/blame";
 import { notify } from "@/lib/modules/notices";
 import { useModuleBlame } from "@/hooks/useModuleBlame";
 import Notices from "@/components/Notices/Notices";
+import ErrorBoundary from "@/components/ErrorBoundary/ErrorBoundary";
 
 import './graph-page.scss'
 
@@ -178,14 +179,19 @@ export default function GraphPage() {
   }, [audioGraph, graph.modules, graph.nodes])
 
   useEffect(() => {
-    if (initialized) {
+    if (!initialized) return
+    // thrown out of an effect, an error would take the page and the patch with it
+    try {
       audioGraph.current.reconcile(new Graph(
         graph.nodes.filter(n => !isGroup(n)),
         graph.params,
         graph.edges,
       ))
-      afterReconcile()
+    } catch (e) {
+      console.error('audio graph reconcile failed', e)
+      notify(`Audio engine error: ${e instanceof Error ? e.message : String(e)}`)
     }
+    afterReconcile()
   }, [initialized, audioGraph, graph.nodes, graph.params, graph.edges, registryVersion, audioResets, afterReconcile])
 
   const docsContext: DocsOutletContext = {
@@ -220,26 +226,28 @@ export default function GraphPage() {
   return (
     <div className="page graph-page">
 
-      <AppGraph
-        nodes={view.nodes}
-        params={view.params}
-        edges={view.edges}
-        onMoveNodes={graph.moveNodes}
-        onMoveNodesEnd={graph.commit}
-        onDeleteNode={id => graph.removeNodes([id])}
-        onToggleConnection={graph.toggleConnection}
-        onUpdateParam={graph.updateParam}
-        onToggleOutputs={graph.toggleOutputs}
-        onRelabelNode={graph.relabelNode}
-        onEnterGroup={navigate}
-        nodeProblem={node => {
-          const ref = graph.modules[node.name]
-          if (ref?.kind == 'worklet') return registry.problem(ref)
-          // left behind by a module removed from the patch
-          if (ref === undefined && !isGroup(node) && graph.nodeTypes[node.name] == null) return 'module removed'
-          return undefined
-        }}
-      />
+      <ErrorBoundary what="The canvas">
+        <AppGraph
+          nodes={view.nodes}
+          params={view.params}
+          edges={view.edges}
+          onMoveNodes={graph.moveNodes}
+          onMoveNodesEnd={graph.commit}
+          onDeleteNode={id => graph.removeNodes([id])}
+          onToggleConnection={graph.toggleConnection}
+          onUpdateParam={graph.updateParam}
+          onToggleOutputs={graph.toggleOutputs}
+          onRelabelNode={graph.relabelNode}
+          onEnterGroup={navigate}
+          nodeProblem={node => {
+            const ref = graph.modules[node.name]
+            if (ref?.kind == 'worklet') return registry.problem(ref)
+            // left behind by a module removed from the patch
+            if (ref === undefined && !isGroup(node) && graph.nodeTypes[node.name] == null) return 'module removed'
+            return undefined
+          }}
+        />
+      </ErrorBoundary>
 
       <div className="graph-page__header">
         Cécile 2.0
