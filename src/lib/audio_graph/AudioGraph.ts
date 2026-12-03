@@ -22,6 +22,12 @@ function isAudioFileValue(v: unknown): v is AudioFileValue {
 // with the ids of the params it connects
 type AudioEdge = {src: AudioNode, dst: AudioNode | AudioParam, srcId: string, dstId: string}
 
+// the DOM typings take a node or a param in separate overloads, not a union
+const connect = (src: AudioNode, dst: AudioNode | AudioParam) =>
+  dst instanceof AudioParam ? src.connect(dst) : src.connect(dst)
+const disconnect = (src: AudioNode, dst: AudioNode | AudioParam) =>
+  dst instanceof AudioParam ? src.disconnect(dst) : src.disconnect(dst)
+
 const errorMessage = (e: unknown) => e instanceof Error ? e.message : String(e)
 
 export class AudioGraph {
@@ -249,7 +255,6 @@ export class AudioGraph {
           console.debug('updating audio param value to', param.value)
           audioParam.setValueAtTime(param.value, this.actx!.currentTime)
           touch()
-          // audioParam.value = param.value
         }
       }
       else throw new Error('Cannot set number value of non-audioparam')
@@ -317,7 +322,7 @@ export class AudioGraph {
     edges.forEach(e => {
       const {src, dst} = unbox(e)
       try {
-        src.disconnect(dst as AudioNode /* ts-stfu */)
+        disconnect(src, dst)
         console.debug(`disconnect ${e.id}`)
       } catch (err) {
         // already cut, e.g. by its node's dispose(): nothing left to undo
@@ -347,7 +352,7 @@ export class AudioGraph {
     if (!(audioSrc.value instanceof AudioNode)) throw new Error('Edge source is not an audio node')
 
     if (audioDst.value instanceof AudioNode || audioDst.value instanceof AudioParam) {
-      audioSrc.value.connect(audioDst.value as AudioNode /* ts-stfu */)
+      connect(audioSrc.value, audioDst.value)
       console.debug(`connect ${audioSrc.id}:${audioDst.id}`)
     }
     else throw new Error('Edge destination is not an audio node or audio param')
