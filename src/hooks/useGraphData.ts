@@ -53,22 +53,22 @@ export function useGraphData({ onModuleError }: { onModuleError: ModuleErrorHand
   }, [error])
 
   // the canvas may hand over group pins, i.e. port params re-parented to the group
+  // looked up in the snapshot being changed, not the rendered one, which may
+  // already be behind (e.g. a draft pushed since)
   const toggleConnection = (srcPin: Param, dstPin: Param) => {
-    const src = params.find(p => p.id == srcPin.id)
-    const dst = params.find(p => p.id == dstPin.id)
-    if (src == null || dst == null) return
+    change(s => {
+      const src = s.params.find(p => p.id == srcPin.id)
+      const dst = s.params.find(p => p.id == dstPin.id)
+      if (src == null || dst == null) return s
 
-    const edgeIdx = edges.findIndex(e =>
-      e.src.id == src.id &&
-      e.dst.id == dst.id
-    )
-
-    change(s => ({
-      ...s,
-      edges: edgeIdx >= 0
-        ? s.edges.toSpliced(edgeIdx, 1)
-        : [...s.edges, {src, dst}]
-    }))
+      const edgeIdx = s.edges.findIndex(e => e.src.id == src.id && e.dst.id == dst.id)
+      return {
+        ...s,
+        edges: edgeIdx >= 0
+          ? s.edges.toSpliced(edgeIdx, 1)
+          : [...s.edges, {src, dst}]
+      }
+    })
   }
 
   // moves are drafts: the caller commits when the gesture ends
