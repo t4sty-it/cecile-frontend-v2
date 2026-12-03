@@ -248,6 +248,9 @@ function execLine(
   origin: Point,
   ctx: Context,
 ): Graph {
+  // each term's column, counting terms only: connectors take no room
+  const columnOf = (idx: number) => parsedTerms.slice(0, idx).filter(t => !isConnector(t)).length
+
   const terms = parsedTerms
     .map(cmd => isSelector(cmd)
       ? execSelect(graph, cmd)
@@ -256,13 +259,7 @@ function execLine(
       ? execCreate(
           nodeBuilders,
           cmd,
-          p.add(
-            origin,
-
-            // 1 every 2 commands is a selector, so we account for that
-            // by dividing idx by 2
-            horizontalOffset(idx/2)
-          ),
+          p.add(origin, horizontalOffset(columnOf(idx))),
           ctx,
         )
       : cmd)
