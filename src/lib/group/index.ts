@@ -3,6 +3,7 @@ import { edgeKey } from "@/lib/id"
 import { Node } from "@/data/Node"
 import { Param } from "@/data/Param"
 import { add, Point } from "@/data/Point"
+import { Graph } from "@/data/Graph"
 
 export const GROUP_NODE_NAME = 'group'
 
@@ -228,5 +229,31 @@ export function viewOf(
     edges: edges
       .filter(e => atLevel(e.src) && atLevel(e.dst))
       .map(e => ({ src: asPin(e.src), dst: asPin(e.dst) })),
+  }
+}
+
+// room kept around a group's children too big for the screen
+export const ARRANGE_PADDING: Point = { x: 50, y: 100 }
+
+// moves a group's children (ports too) as one block, so the group opens on
+// them: centered on a screen of size `screen` if they fit, else from its
+// top-left corner, padded. Unchanged (the same object) if already in place
+export function arrangeGroup(graph: GraphData, groupId: string, screen: Point): GraphData {
+  const view = viewOf(graph.nodes, graph.params, graph.edges, groupId)
+  const bounds = new Graph(view.nodes, view.params, view.edges).bounds()
+  if (bounds == null) return graph
+
+  const size = { x: bounds.max.x - bounds.min.x, y: bounds.max.y - bounds.min.y }
+  const fits = size.x + 2 * ARRANGE_PADDING.x <= screen.x
+    && size.y + 2 * ARRANGE_PADDING.y <= screen.y
+  const target = fits
+    ? { x: (screen.x - size.x) / 2, y: (screen.y - size.y) / 2 }
+    : ARRANGE_PADDING
+  const shift = { x: target.x - bounds.min.x, y: target.y - bounds.min.y }
+  if (shift.x === 0 && shift.y === 0) return graph
+
+  return {
+    ...graph,
+    nodes: graph.nodes.map(n => n.parentId === groupId ? { ...n, position: add(n.position, shift) } : n),
   }
 }

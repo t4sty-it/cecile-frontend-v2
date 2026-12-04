@@ -62,15 +62,24 @@ export default function GraphPage() {
     [graph.nodes, graph.params, graph.edges, currentParentId])
   const path = ancestry(graph.nodes, currentParentId)
 
+  // the visible part of the canvas, which groups are arranged to fit, see arrangeGroup
+  const screenSize = (): Point => {
+    const screen = canvasRef.current?.parentElement
+    return { x: screen?.clientWidth ?? window.innerWidth, y: screen?.clientHeight ?? window.innerHeight }
+  }
+
+  // a group opens scrolled to the top-left, its children arranged on screen
   const navigate = (parentId: string | undefined) => {
     selection.clear()
+    if (parentId !== undefined) graph.arrange(parentId, screenSize())
+    canvasRef.current?.parentElement?.scrollTo(0, 0)
     setCurrentParentId(parentId)
   }
 
   const groupSelection = () => {
     const ids = selection.nodes.filter(id => view.nodes.some(n => n.id == id))
     if (ids.length == 0) return
-    selection.set([graph.group(ids, currentParentId)])
+    selection.set([graph.group(ids, currentParentId, screenSize())])
   }
 
   const ungroupSelection = () => {

@@ -47,14 +47,24 @@ export class Graph {
   private inputsByNode = new Map<string, Param[]>()
   private outputsByNode = new Map<string, Param[]>()
 
-  // the bottom-right corner of the area the nodes cover
-  public extent(): Point {
-    let x = 0, y = 0
+  // the box the nodes cover, or undefined without nodes
+  public bounds(): { min: Point, max: Point } | undefined {
+    if (this.nodes.length === 0) return undefined
+    const min = { x: Infinity, y: Infinity }
+    const max = { x: -Infinity, y: -Infinity }
     for (const n of this.nodes) {
-      x = Math.max(x, n.position.x + NODE_WIDTH)
-      y = Math.max(y, n.position.y + nodeHeight(this.rowsByNode[n.id] ?? 0))
+      min.x = Math.min(min.x, n.position.x)
+      min.y = Math.min(min.y, n.position.y)
+      max.x = Math.max(max.x, n.position.x + NODE_WIDTH)
+      max.y = Math.max(max.y, n.position.y + nodeHeight(this.rowsByNode[n.id] ?? 0))
     }
-    return {x, y}
+    return { min, max }
+  }
+
+  // the bottom-right corner of the area the nodes cover, from the origin
+  public extent(): Point {
+    const max = this.bounds()?.max
+    return { x: Math.max(0, max?.x ?? 0), y: Math.max(0, max?.y ?? 0) }
   }
 
   public parentNode(param: ParamRef) {

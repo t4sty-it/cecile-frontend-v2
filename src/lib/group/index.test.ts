@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { Edge } from "@/data/Edge"
 import { Node } from "@/data/Node"
 import { Param } from "@/data/Param"
-import { descendantIds, GraphData, groupNodes, normalize, PortBuilder, ungroupNode, viewOf } from "."
+import { arrangeGroup, descendantIds, GraphData, groupNodes, normalize, PortBuilder, ungroupNode, viewOf } from "."
 
 const node = (id: string, parentId?: string, x = 0, y = 0): Node =>
   ({ id, name: id, position: { x, y }, parentId })
@@ -218,4 +218,33 @@ describe('viewOf', () => {
 test('descendantIds walks nested groups', () => {
   const nodes = [node('g'), node('h', 'g'), node('a', 'h'), node('b')]
   expect(descendantIds(nodes, ['g']).toSorted()).toEqual(['a', 'g', 'h'])
+})
+
+describe('arrangeGroup', () => {
+  // children of g, each node 220 wide and 8 + 3*25 = 83 tall: the box is 520 x 183
+  const g = graphOf(
+    [{ ...node('g'), group: true }, node('a', 'g', 0, 0), node('b', 'g', 300, 100), node('out', undefined, 7, 7)],
+    [...io('a'), ...io('b'), ...io('out')],
+    [['a', 'b']],
+  )
+  const positions = (g: GraphData) => Object.fromEntries(g.nodes.map(n => [n.id, n.position]))
+
+  test('children that fit are centered on the screen', () => {
+    const p = positions(arrangeGroup(g, 'g', { x: 1000, y: 800 }))
+    expect(p.a).toEqual({ x: 240, y: 308.5 })
+    expect(p.b).toEqual({ x: 540, y: 408.5 })
+    expect(p.out).toEqual({ x: 7, y: 7 })
+  })
+
+  test("children that don't fit start from the top-left corner, padded", () => {
+    const p = positions(arrangeGroup(g, 'g', { x: 500, y: 800 }))
+    expect(p.a).toEqual({ x: 50, y: 100 })
+    expect(p.b).toEqual({ x: 350, y: 200 })
+  })
+
+  test('arranged children are left as they are', () => {
+    const arranged = arrangeGroup(g, 'g', { x: 1000, y: 800 })
+    expect(arrangeGroup(arranged, 'g', { x: 1000, y: 800 })).toBe(arranged)
+    expect(arrangeGroup(g, 'empty', { x: 1000, y: 800 })).toBe(g)
+  })
 })

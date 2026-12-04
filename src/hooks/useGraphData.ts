@@ -9,7 +9,7 @@ import { importsOf, isSatisfied, removeImport } from "@/lib/modules/imports";
 import { ModuleErrorHandler } from "@/lib/modules/nodeTypes";
 import { useLatest } from "./useLatest";
 import { newId } from "@/lib/id";
-import { descendantIds, groupNodes, PortBuilder, ungroupNode } from "@/lib/group";
+import { arrangeGroup, descendantIds, groupNodes, PortBuilder, ungroupNode } from "@/lib/group";
 import { useHistory } from "@/lib/history/useHistory";
 import { emptyPatch, Patch, toSaved } from "@/lib/patch";
 import { nodeTypesOf, runProgram } from "@/lib/patch/run";
@@ -91,10 +91,20 @@ export function useGraphData({ onModuleError }: { onModuleError: ModuleErrorHand
   const buildPort: PortBuilder = (type, position, parentId) =>
     buildNode(type, { nodeOverrides: { name: type, position, parentId } })
 
-  const group = (ids: string[], parentId: string | undefined): string => {
+  // `screen`: the size of the screen the group will be opened on, see arrangeGroup
+  const group = (ids: string[], parentId: string | undefined, screen: Point): string => {
     const groupId = newId()
-    change(s => ({ ...s, ...groupNodes(s, ids, parentId, groupId, buildPort) }))
+    change(s => ({ ...s, ...arrangeGroup(groupNodes(s, ids, parentId, groupId, buildPort), groupId, screen) }))
     return groupId
+  }
+
+  // an undo step only if anything moved (history skips an unchanged snapshot),
+  // so opening an already arranged group records nothing
+  const arrange = (groupId: string, screen: Point) => {
+    change(s => {
+      const arranged = arrangeGroup(s, groupId, screen)
+      return arranged === s ? s : { ...s, ...arranged }
+    })
   }
 
   const ungroup = (groupIds: string[]) => {
@@ -219,7 +229,7 @@ export function useGraphData({ onModuleError }: { onModuleError: ModuleErrorHand
     addNode, removeNodes, updateParam, toggleOutputs, relabelNode,
     copy: (ids: string[]) => copyNodes({ nodes, params, edges }, ids),
     paste,
-    group, ungroup,
+    group, ungroup, arrange,
     execCommand, clearError, removeModule,
     commit, undo, redo, revert,
     serialize, load,
