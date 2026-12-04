@@ -1,5 +1,5 @@
 ---
-status: in_progress
+status: done
 type: feature
 tags:
   - untagged
@@ -14,5 +14,5 @@ Actions needed:
 [x] g: group selected
 [x] G: ungroup selected groups
 [x] del/backspace: delete selected
-[ ] z: undo
-[ ] Z: redo
+[x] z: undo
+[x] Z: redo
