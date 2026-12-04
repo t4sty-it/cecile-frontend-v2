@@ -298,7 +298,7 @@ export function execSelect
   return g.graphOf(matchedNodes, matchedNodeParams, [])
 }
 
-function matchNode(name: string | null, label: string | null, node: Node): boolean {
+export function matchNode(name: string | null, label: string | null, node: Pick<Node, "name" | "label">): boolean {
   const labelMatches = label != null && node.label != null && fuzzyFind(label, [node.label]).length > 0
   const nameMatches = name != null && fuzzyFind(name, [node.name]).length > 0
 

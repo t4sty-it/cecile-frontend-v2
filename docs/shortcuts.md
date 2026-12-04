@@ -34,7 +34,7 @@ editor, which lists their keys.
 |-----|--------|
 | <kbd>Enter</kbd> | Run the command. |
 | <kbd>Shift</kbd> + <kbd>Enter</kbd> | Insert a new line, to write a multi-line [program](language.md). |
-| <kbd>Tab</kbd> | Complete with the selected autocomplete hint. |
+| <kbd>Tab</kbd> | Complete with the selected autocomplete hint: module names, param names after `@`, their options after `@param=`, output names after `}`. |
 | <kbd>↑</kbd> / <kbd>↓</kbd> | Browse the command history (from the first / last line of the input). |
 | <kbd>Esc</kbd> | Dismiss the autocomplete hints. |
 

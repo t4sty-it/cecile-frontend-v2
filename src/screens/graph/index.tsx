@@ -190,7 +190,11 @@ export default function GraphPage() {
   const [hints, setHints] = useState<string[]>([])
   const onInput = (input: string) => {
     if (input.length > 0) graph.clearError()
-    setHints(hintsFor(input, [...Object.keys(graph.definitions), ...Object.keys(graph.nodeTypes)]))
+    setHints(hintsFor(input, {
+      names: [...Object.keys(graph.definitions), ...Object.keys(graph.nodeTypes)],
+      paramsOf: name => graph.nodeTypes[name]?.params(),
+      nodes: view.nodes,
+    }))
   }
 
   return (
