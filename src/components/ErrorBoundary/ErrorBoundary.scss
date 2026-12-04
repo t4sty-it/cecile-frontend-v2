@@ -6,6 +6,9 @@
   width: min(36rem, calc(100% - 2rem));
   padding: 0.75rem 1rem;
   background: white;
+  // :root sets light text for the dark editor
+  color: #242424;
+  color-scheme: light;
   border-left: 3px solid #ce2727;
   box-shadow: 0 0 2em rgba(0, 0, 0, 0.2);
 

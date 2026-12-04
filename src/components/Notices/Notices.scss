@@ -15,9 +15,12 @@
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
     background: white;
+    // :root sets light text for the dark editor
+    color: #242424;
+    color-scheme: light;
     border-left: 3px solid #ce2727;
     box-shadow: 0 0 2em rgba(0, 0, 0, 0.2);
-
+    font-size: smaller;
     p {
       flex: 1;
       margin: 0;
