@@ -64,6 +64,20 @@
     color: #777;
   }
 
+  &__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35em;
+    font-size: 0.8em;
+
+    span {
+      padding: 0.05em 0.5em;
+      background: #f0f6f8;
+      border-radius: 1em;
+      color: #555;
+    }
+  }
+
   &__ratings {
     display: flex;
     gap: 1em;

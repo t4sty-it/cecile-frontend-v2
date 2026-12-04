@@ -15,6 +15,7 @@ export type CatalogEntry = {
   version: string,
   description?: string,
   publisher?: string,
+  keywords?: string[],
   weeklyDownloads?: number,
   repository?: string,
   date?: string,
@@ -36,27 +37,42 @@ type SearchResult = {
     package: {
       name: string, version: string, description?: string, date?: string,
       publisher?: { username?: string },
+      keywords?: string[],
       links?: { repository?: string },
     },
     downloads?: { weekly?: number },
   }[]
 }
 
-// most downloaded first
-export async function searchModules(query: string): Promise<CatalogEntry[]> {
-  const text = [`keywords:${KEYWORD}`, query.trim()].filter(Boolean).join(' ')
-  const result = await getJson(`${REGISTRY}/-/v1/search?text=${encodeURIComponent(text)}&size=100`) as SearchResult
+// Every published module, most downloaded first. npm's search ignores free
+// text next to a `keywords:` qualifier, so filtering is filterModules' job.
+// One page of 250 (npm's max): past that many modules, page with `from=`.
+export async function searchModules(): Promise<CatalogEntry[]> {
+  const text = `keywords:${KEYWORD}`
+  const result = await getJson(`${REGISTRY}/-/v1/search?text=${encodeURIComponent(text)}&size=250`) as SearchResult
   return result.objects
     .map(({ package: p, downloads }) => ({
       name: p.name,
       version: p.version,
       description: p.description,
       publisher: p.publisher?.username,
+      keywords: p.keywords,
       weeklyDownloads: downloads?.weekly,
       repository: p.links?.repository,
       date: p.date,
     }))
     .toSorted((a, b) => (b.weeklyDownloads ?? 0) - (a.weeklyDownloads ?? 0))
+}
+
+// the entries whose name, description, publisher or keywords contain every word of
+// the query, case-insensitively
+export function filterModules(entries: CatalogEntry[], query: string): CatalogEntry[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length == 0) return entries
+  return entries.filter(e => {
+    const text = [e.name, e.description, e.publisher, ...(e.keywords ?? [])].filter(Boolean).join(' ').toLowerCase()
+    return words.every(w => text.includes(w))
+  })
 }
 
 export type ModuleDetails = {
@@ -107,17 +123,46 @@ function repositoryUrl(repo: string): string | undefined {
   return url.startsWith('https://') ? url : undefined
 }
 
-// GitHub allows 60 unauthenticated requests an hour: stars are kept for a day
+// GitHub allows 60 unauthenticated requests an hour: answers are kept for a
+// day, a missing repository's too (stars: null), and once GitHub says the
+// limit is hit nothing is asked until the reset it names
 const STARS_KEY = 'cecile:stars'
 const STARS_TTL = 24 * 60 * 60 * 1000
+const LIMITED_KEY = 'cecile:stars:limited-until'
 
-type StarsCache = Record<string, { stars: number, at: number }>
+type StarsCache = Record<string, { stars: number | null, at: number }>
 
 const readStars = (): StarsCache => {
   try {
     return JSON.parse(localStorage.getItem(STARS_KEY) ?? '{}')
   } catch {
     return {}
+  }
+}
+
+const writeStars = (key: string, stars: number | null) => {
+  try {
+    localStorage.setItem(STARS_KEY, JSON.stringify({ ...readStars(), [key]: { stars, at: Date.now() } }))
+  } catch {
+    // uncached then
+  }
+}
+
+const limitedUntil = (): number => {
+  try {
+    return Number(localStorage.getItem(LIMITED_KEY)) || 0
+  } catch {
+    return 0
+  }
+}
+
+// `x-ratelimit-reset` is in seconds; an hour when GitHub doesn't say
+const markLimited = (res: Response) => {
+  const reset = Number(res.headers.get('x-ratelimit-reset')) * 1000 || Date.now() + 60 * 60 * 1000
+  try {
+    localStorage.setItem(LIMITED_KEY, String(reset))
+  } catch {
+    // asked again next time then
   }
 }
 
@@ -128,21 +173,27 @@ export async function fetchStars(repository: string | undefined): Promise<number
   const key = `${match[1]}/${match[2]}`.toLowerCase()
 
   const cached = readStars()[key]
-  if (cached && Date.now() - cached.at < STARS_TTL) return cached.stars
+  const stale = cached?.stars ?? undefined
+  if (cached && Date.now() - cached.at < STARS_TTL) return stale
+  if (Date.now() < limitedUntil()) return stale
 
   try {
     const res = await fetch(`https://api.github.com/repos/${key}`)
-    if (!res.ok) return cached?.stars
-    const stars = (await res.json()).stargazers_count
-    if (typeof stars != 'number') return cached?.stars
-    try {
-      localStorage.setItem(STARS_KEY, JSON.stringify({ ...readStars(), [key]: { stars, at: Date.now() } }))
-    } catch {
-      // uncached then
+    if (res.status == 429 || res.status == 403 && res.headers.get('x-ratelimit-remaining') == '0') {
+      markLimited(res)
+      return stale
     }
+    if (res.status == 404) {
+      writeStars(key, null)
+      return undefined
+    }
+    if (!res.ok) return stale
+    const stars = (await res.json()).stargazers_count
+    if (typeof stars != 'number') return stale
+    writeStars(key, stars)
     return stars
   } catch {
-    return cached?.stars
+    return stale
   }
 }
 

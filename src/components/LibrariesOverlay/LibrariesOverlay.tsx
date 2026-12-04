@@ -1,8 +1,8 @@
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { Link, useNavigate, useOutletContext } from "react-router-dom"
 import { CloseIcon, StarIcon } from "@/components/icons"
 import { DocsOutletContext } from "@/components/DocsOverlay/DocsOverlay"
-import { CatalogEntry, fetchDetails, fetchStars, KEYWORD, ModuleDetails, renderReadme, searchModules } from "@/lib/modules/catalog"
+import { CatalogEntry, fetchDetails, fetchStars, filterModules, KEYWORD, ModuleDetails, renderReadme, searchModules } from "@/lib/modules/catalog"
 import { keyOf, registry } from "@/lib/modules/registry"
 import { isAlias, suggestAlias } from "@/lib/modules/spec"
 import { ModuleKind } from "@/lib/modules/manifest"
@@ -141,22 +141,19 @@ function RemoveButton({ alias, kind, instances, onRemove }: {
 
 function Catalog({ onSelect }: { onSelect: (name: string) => void }) {
   const [query, setQuery] = useState('')
-  const [entries, setEntries] = useState<CatalogEntry[] | null>(null)
+  const [all, setAll] = useState<CatalogEntry[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  // debounced, and stale answers are dropped
+  // the whole catalog once, filtered here as the query changes
   useEffect(() => {
     let cancelled = false
-    const timer = setTimeout(() => {
-      searchModules(query)
-        .then(found => { if (!cancelled) { setEntries(found); setError(null) } })
-        .catch(e => { if (!cancelled) setError(e instanceof Error ? e.message : String(e)) })
-    }, 300)
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-  }, [query])
+    searchModules()
+      .then(found => { if (!cancelled) setAll(found) })
+      .catch(e => { if (!cancelled) setError(e instanceof Error ? e.message : String(e)) })
+    return () => { cancelled = true }
+  }, [])
+
+  const entries = useMemo(() => all && filterModules(all, query), [all, query])
 
   return (
     <section>
@@ -185,12 +182,24 @@ function Catalog({ onSelect }: { onSelect: (name: string) => void }) {
                 {entry.publisher && <span> by {entry.publisher}</span>}
               </span>
               {entry.description && <span className="libraries__description">{entry.description}</span>}
+              <Tags keywords={entry.keywords} />
               <Ratings repository={entry.repository} weeklyDownloads={entry.weeklyDownloads} />
             </button>
           </li>
         )}
       </ul>
     </section>
+  )
+}
+
+// a package's own keywords: the one every module has says nothing
+function Tags({ keywords }: { keywords?: string[] }) {
+  const tags = keywords?.filter(k => k != KEYWORD) ?? []
+  if (tags.length == 0) return null
+  return (
+    <span className="libraries__tags">
+      {tags.map(tag => <span key={tag}>{tag}</span>)}
+    </span>
   )
 }
 
