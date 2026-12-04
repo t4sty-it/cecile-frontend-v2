@@ -8,7 +8,7 @@ import AppParam from '@/components/AppParam/AppParam'
 import { Param } from '@/data/Param'
 import { Graph } from '@/data/Graph'
 import { Point } from '@/data/Point'
-import { useMemo, useState } from 'react'
+import { RefObject, useMemo, useState } from 'react'
 import { useConnectionEvents } from './useConnectionEvents'
 import { useSelectionStore } from '@/contexts/SelectionContext'
 import { useSelectionEvents } from './useSelectionEvents'
@@ -19,6 +19,10 @@ import { evalParamInput } from '@/lib/lang/exec'
 import { formatValue } from '@/lib/lang/units'
 import { edgeKey } from '@/lib/id'
 import { layoutCssVars } from '@/data/layout'
+import { canvasPoint } from '@/utils/canvasPoint'
+
+// room left past the last node, so there is always somewhere to drag it to
+const CANVAS_MARGIN = 200
 
 export default function AppGraph({
   nodes,
@@ -33,6 +37,7 @@ export default function AppGraph({
   onToggleOutputs,
   onRelabelNode,
   nodeProblem = () => undefined,
+  canvasRef,
 }: {
   nodes: Node[],
   params: Param[],
@@ -47,6 +52,8 @@ export default function AppGraph({
   onRelabelNode: (nodeId: string, label: string | undefined) => void,
   // why a node can't run (e.g. its module failed to load), shown on the node
   nodeProblem?: (node: Node) => string | undefined,
+  // the scrolling canvas, which client (screen) points are measured against
+  canvasRef: RefObject<HTMLDivElement>,
 }) {
 
   const graph = useMemo(() => new Graph(nodes, params, edges), [nodes, params, edges])
@@ -77,7 +84,7 @@ export default function AppGraph({
   // only tracked during a wire drag or rubber-band selection, so plain mouse
   // moves don't re-render the canvas
   const [mouse, setMouse] = useState<Point>({x: 0, y: 0})
-  const pointOf = (e: React.MouseEvent): Point => ({x: e.clientX, y: e.clientY})
+  const pointOf = (e: React.MouseEvent): Point => canvasPoint(canvasRef.current, {x: e.clientX, y: e.clientY})
 
   const { nodes: selectedNodes } = useSelectionStore()
 
@@ -149,96 +156,101 @@ export default function AppGraph({
     }
   }
 
+  const extent = graph.extent()
+
   return (
-    <div className='app-graph'
-      style={layoutCssVars}
-      onMouseDown={onMouseDown}
-      onMouseUp={onMouseUp}
-      onMouseMove={onMouseMove}
-    >
-      <svg className='app-graph__edges'>
-        {edges?.map(edge =>
-          <AppGraphEdge
-            key={edgeKey(edge.src.id, edge.dst.id)}
-            src={graph.edgeSrcPos(edge)}
-            dst={graph.edgeDstPos(edge)}
-          />
-        )}
+    <div className='app-graph' style={layoutCssVars}>
+      <div className='app-graph__canvas'
+        ref={canvasRef}
+        style={{width: extent.x + CANVAS_MARGIN, height: extent.y + CANVAS_MARGIN}}
+        onMouseDown={onMouseDown}
+        onMouseUp={onMouseUp}
+        onMouseMove={onMouseMove}
+      >
+        <svg className='app-graph__edges'>
+          {edges?.map(edge =>
+            <AppGraphEdge
+              key={edgeKey(edge.src.id, edge.dst.id)}
+              src={graph.edgeSrcPos(edge)}
+              dst={graph.edgeDstPos(edge)}
+            />
+          )}
 
-        {connectionStarted() &&
-          <AppGraphEdge
-            src={graph.paramOffsetPosition(connectionStart!)}
-            dst={mouse}
-          />
-        }
-      </svg>
-
-      <div className="app-graph__nodes" onMouseDown={e => e.stopPropagation()}>
-        {nodes?.map(node => 
-          <AppNode
-            key={node.id}
-            id={node.id}
-            name={node.name}
-            label={node.label}
-            problem={nodeProblem(node)}
-            
-            inputParams={graph.inputParams(node).map(param =>
-              <AppParam
-                key={param.id}
-                name={param.name}
-                value={paramText(param)}
-                dataType={param.dataType}
-                options={dynamicOptions(param) ?? param.options}
-                showInput={param.dataType != 'signal'}
-                connectable={param.type == 'input' && param.dataType != 'string' && param.dataType != 'file'}
-                onMouseUp={() => endConnection(param)}
-                onChange={onParamChange(param)}
-                type='input'
-              />
-            )}
-            
-            outputParams={outputsOf(node)}
-
-            outputsCollapsed={node.outputsCollapsed}
-
-            onToggleOutputs={graph.outputParams(node).length > 1
-              ? () => onToggleOutputs(node.id)
-              : undefined}
-
-            onMove={(point: Point) => move(node, point)}
-
-            onMoveEnd={onMoveNodesEnd}
-
-            onDelete={() => deleteNode(node.id)}
-
-            onRelabel={label => onRelabelNode(node.id, label)}
-
-            onDoubleClick={isGroup(node) ? () => onEnterGroup(node.id) : undefined}
-            
-            style={{
-              left: node.position.x,
-              top: node.position.y,
-            }}
-          />
-        )}
-      </div>
-
-      {selectionStart &&
-        <svg
-          className='app-graph__selection'
-        >
-          <rect
-            stroke='white'
-            strokeWidth={1}
-            fill='white'
-            fillOpacity={0.25}
-            x={Math.min(selectionStart!.x, mouse.x)} y={Math.min(selectionStart!.y, mouse.y)}
-            width={Math.abs(mouse.x - selectionStart!.x)}
-            height={Math.abs(mouse.y - selectionStart!.y)}
-            style={{zIndex: 999}}
-          />
+          {connectionStarted() &&
+            <AppGraphEdge
+              src={graph.paramOffsetPosition(connectionStart!)}
+              dst={mouse}
+            />
+          }
         </svg>
-        }
+
+        <div className="app-graph__nodes" onMouseDown={e => e.stopPropagation()}>
+          {nodes?.map(node => 
+            <AppNode
+              key={node.id}
+              id={node.id}
+              name={node.name}
+              label={node.label}
+              problem={nodeProblem(node)}
+              
+              inputParams={graph.inputParams(node).map(param =>
+                <AppParam
+                  key={param.id}
+                  name={param.name}
+                  value={paramText(param)}
+                  dataType={param.dataType}
+                  options={dynamicOptions(param) ?? param.options}
+                  showInput={param.dataType != 'signal'}
+                  connectable={param.type == 'input' && param.dataType != 'string' && param.dataType != 'file'}
+                  onMouseUp={() => endConnection(param)}
+                  onChange={onParamChange(param)}
+                  type='input'
+                />
+              )}
+              
+              outputParams={outputsOf(node)}
+
+              outputsCollapsed={node.outputsCollapsed}
+
+              onToggleOutputs={graph.outputParams(node).length > 1
+                ? () => onToggleOutputs(node.id)
+                : undefined}
+
+              onMove={(point: Point) => move(node, point)}
+
+              onMoveEnd={onMoveNodesEnd}
+
+              onDelete={() => deleteNode(node.id)}
+
+              onRelabel={label => onRelabelNode(node.id, label)}
+
+              onDoubleClick={isGroup(node) ? () => onEnterGroup(node.id) : undefined}
+              
+              style={{
+                left: node.position.x,
+                top: node.position.y,
+              }}
+            />
+          )}
+        </div>
+
+        {selectionStart &&
+          <svg
+            className='app-graph__selection'
+          >
+            <rect
+              stroke='white'
+              strokeWidth={1}
+              fill='white'
+              fillOpacity={0.25}
+              x={Math.min(selectionStart!.x, mouse.x)} y={Math.min(selectionStart!.y, mouse.y)}
+              width={Math.abs(mouse.x - selectionStart!.x)}
+              height={Math.abs(mouse.y - selectionStart!.y)}
+              style={{zIndex: 999}}
+            />
+          </svg>
+          }
+      </div>
     </div>
   )
 }

@@ -2,22 +2,29 @@
   position: relative;
   width: 100%;
   height: 100%;
+  // the canvas grows to hold every node, and scrolls when that's past the screen
+  overflow: auto;
   background: #4898b1;
 
-  // only the wire and selection layers, not icons inside nodes
-  > svg {
-    // border: 1px solid red;
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    top: 0;
-    left: 0;
+  &__canvas {
+    position: relative;
+    min-width: 100%;
+    min-height: 100%;
 
-    path {
-      filter: drop-shadow(0 0 5px rgba(0, 0, 0, 0.4));
+    // only the wire and selection layers, not icons inside nodes
+    > svg {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      top: 0;
+      left: 0;
+
+      path {
+        filter: drop-shadow(0 0 5px rgba(0, 0, 0, 0.4));
+      }
     }
   }
-  
+
   &__nodes {
     .app-node {
       position: absolute;

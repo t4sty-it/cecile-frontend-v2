@@ -2,7 +2,7 @@ import { Edge, ParamRef } from "./Edge"
 import { Node } from "./Node"
 import { Param } from "./Param"
 import { Point } from "./Point"
-import { NODE_PADDING_TOP, NODE_WIDTH, PARAM_ROW_HEIGHT } from "./layout"
+import { NODE_PADDING_TOP, NODE_WIDTH, PARAM_ROW_HEIGHT, nodeHeight } from "./layout"
 
 
 export class Graph {
@@ -28,6 +28,7 @@ export class Graph {
           ? firstOutputRow[p.parentId]
           : row
         rowCount[p.parentId] = row + 1
+        this.rowsByNode[p.parentId] = Math.max(this.rowsByNode[p.parentId] ?? 0, this.rowCache[p.id] + 1)
       }
 
       for (const p of params) {
@@ -40,9 +41,21 @@ export class Graph {
 
   private nodeCache: Record<string, Node> = {}
   private rowCache: Record<string, number> = {}
+  // how many param rows each node shows (collapsed outputs share one)
+  private rowsByNode: Record<string, number> = {}
   // each node's params, in order: looked up for every node on every render
   private inputsByNode = new Map<string, Param[]>()
   private outputsByNode = new Map<string, Param[]>()
+
+  // the bottom-right corner of the area the nodes cover
+  public extent(): Point {
+    let x = 0, y = 0
+    for (const n of this.nodes) {
+      x = Math.max(x, n.position.x + NODE_WIDTH)
+      y = Math.max(y, n.position.y + nodeHeight(this.rowsByNode[n.id] ?? 0))
+    }
+    return {x, y}
+  }
 
   public parentNode(param: ParamRef) {
     return this.nodeCache[param.parentId]

@@ -33,3 +33,14 @@ test("a param whose node isn't in the graph doesn't break listing the others", (
   expect(graph.inputParams(graph.nodes[0]).map(p => p.id)).toEqual(['in'])
   expect(graph.outputParams(graph.nodes[0])).toEqual([])
 })
+
+test('the extent reaches the far corner of the farthest nodes', () => {
+  const params = [param('in', 'input'), param('o1', 'output'), param('o2', 'output')]
+  const nodes = [
+    { id: 'n', name: 'x', position: { x: 0, y: 400 }, outputsCollapsed: true },
+    { id: 'm', name: 'y', position: { x: 600, y: 0 } },
+  ]
+  // n: header + an input row + one shared output row; m has no params
+  expect(new Graph(nodes, params, []).extent()).toEqual({ x: 600 + 220, y: 400 + 8 + 25 * 3 })
+  expect(new Graph([], [], []).extent()).toEqual({ x: 0, y: 0 })
+})

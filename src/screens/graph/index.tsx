@@ -29,6 +29,8 @@ import { reportModuleError } from "@/lib/modules/blame";
 import { notify } from "@/lib/modules/notices";
 import Notices from "@/components/Notices/Notices";
 import ErrorBoundary from "@/components/ErrorBoundary/ErrorBoundary";
+import { canvasPoint } from "@/utils/canvasPoint";
+import { Point } from "@/data/Point";
 
 import './graph-page.scss'
 
@@ -39,11 +41,16 @@ export default function GraphPage() {
   const inputRef = useRef<ConsoleInputHandle>(null)
 
   const mousePositionRef = useMousePositionRef()
+  // the canvas scrolls: where the mouse is on it, not on screen, is where nodes go
+  const canvasRef = useRef<HTMLDivElement>(null)
+  const mouseOnCanvas = () => canvasPoint(canvasRef.current, mousePositionRef.current)
   const midiLearn = useMidiLearn()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [patchDialog, setPatchDialog] = useState<'save' | 'load' | null>(null)
   const [patchName, setPatchName] = useState('')
-  const placement = usePlacement(graph.moveNode, graph.commit, graph.revert)
+  const placement = usePlacement(
+    (id: string, client: Point) => graph.moveNode(id, canvasPoint(canvasRef.current, client)),
+    graph.commit, graph.revert)
   const routerNavigate = useNavigate()
   const openLibraries = () => routerNavigate('/graph/libraries')
 
@@ -90,7 +97,7 @@ export default function GraphPage() {
 
   const paste = () => {
     if (clipboard.current == null) return
-    selection.set(graph.paste(clipboard.current, mousePositionRef.current, currentParentId))
+    selection.set(graph.paste(clipboard.current, mouseOnCanvas(), currentParentId))
   }
 
   const deleteSelected = () => {
@@ -120,7 +127,7 @@ export default function GraphPage() {
 
   const onPaletteSelect =(nodeType: string) => {
     const [node, params] = buildNode(nodeType, {
-      nodeOverrides: { name: nodeType, position: mousePositionRef.current, parentId: currentParentId }
+      nodeOverrides: { name: nodeType, position: mouseOnCanvas(), parentId: currentParentId }
     }, graph.nodeTypes)
     // one undo step from creation to drop; cancelling the placement reverts it
     graph.addNode(node, params, { draft: true })
@@ -130,7 +137,7 @@ export default function GraphPage() {
 
   const onMidiLearned = ({ nodeType, paramOverrides }: MidiLearnResult) => {
     const [node, params] = buildNode(nodeType, {
-      nodeOverrides: { name: nodeType, position: mousePositionRef.current, parentId: currentParentId },
+      nodeOverrides: { name: nodeType, position: mouseOnCanvas(), parentId: currentParentId },
       paramOverrides
     }, graph.nodeTypes)
     graph.addNode(node, params)
@@ -168,7 +175,7 @@ export default function GraphPage() {
   }
 
   const onCommand = (cmd: string) => {
-    return graph.execCommand(cmd, mousePositionRef.current, currentParentId)
+    return graph.execCommand(cmd, mouseOnCanvas(), currentParentId)
   }
   
   const [hints, setHints] = useState<string[]>([])
@@ -182,6 +189,7 @@ export default function GraphPage() {
 
       <ErrorBoundary what="The canvas">
         <AppGraph
+          canvasRef={canvasRef}
           nodes={view.nodes}
           params={view.params}
           edges={view.edges}
