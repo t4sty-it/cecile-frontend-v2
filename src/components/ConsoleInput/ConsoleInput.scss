@@ -34,6 +34,13 @@
     left: 0;
     width: 100%;
 
+    // the canvas behind is coloured, so the hints need their own ground
+    // (and their own text colour: the graph page sets it to white)
+    color: #555;
+    background: white;
+    border: 1px solid #ccc;
+    border-bottom: none;
+
     .app-select {
       display: flex;
       flex-direction: column-reverse;

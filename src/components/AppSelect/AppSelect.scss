@@ -3,7 +3,10 @@
 }
 
 .app-option {
+  padding-left: 4px;
+  padding-right: 4px;
   &--selected {
     background: red;
+    color: white;
   }
 }
