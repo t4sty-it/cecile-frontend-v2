@@ -29,7 +29,7 @@ out of an outlet called `output`. Those are the ones a connector uses by default
 | `adsr` | Envelope generator driven by a gate on `input` (on while > 0). `attack`, `decay` and `release` are times in seconds, `sustain` is a level (0–1); all four can be modulated by a signal. Retriggering starts the attack from the current level. |
 | `clip` | Clamps the signal between `min` and `max`. |
 | `samphold` | Sample & hold. Captures the input on each rising edge of `trigger` that crosses `threshold`. |
-| `quantizer` | Snaps a signal (in semitones) to the nearest note of a `scale` (`major`, `minor harmonic`, `pentatonic`), after adding `offset`. The main `output` is the note's frequency in Hz (as if through `mtof`), while the `note` outlet gives the note itself. `skip` (an integer, default 0) keeps only every (`skip`+1)th note of the scale, counted from the note nearest to `offset`: with `offset` C4 and the major scale, `skip` 1 gives C4 E4 G4 B4 D5…, `skip` 2 gives C4 F4 B4 E5…. |
+| `quantizer` | Snaps a signal (in semitones) to the nearest note of a `scale` (`major`, `minor harmonic`, `pentatonic`, `chromatic`, or `whole-half`, the diminished scale alternating whole and half steps), after adding `offset`. The main `output` is the note's frequency in Hz (as if through `mtof`), while the `note` outlet gives the note itself. `skip` (an integer, default 0) keeps only every (`skip`+1)th note of the scale, counted from the note nearest to `offset`: with `offset` C4 and the major scale, `skip` 1 gives C4 E4 G4 B4 D5…, `skip` 2 gives C4 F4 B4 E5…. `offset` and `skip` can be modulated: a signal wired into them is added to their value. |
 | `mtof` | Converts MIDI note numbers to frequency in Hz. |
 
 ## Effects

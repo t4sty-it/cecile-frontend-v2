@@ -57,3 +57,10 @@ test('works with other scales', () => {
   // pentatonic, skip 1 from C3: C3 E3 A3 D4 G4 C5
   expect(sweep(C4 - 12, 1, 24, [0, 2, 4, 7, 9])).toEqual([48, 52, 57, 62, 67, 72])
 })
+
+test('chromatic and whole-half scales', () => {
+  expect(sweep(C4, 0, 12, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]))
+    .toEqual(Array.from({ length: 13 }, (_, i) => C4 + i))
+  // C D Eb F Gb Ab A B C
+  expect(sweep(C4, 0, 12, [0, 2, 3, 5, 6, 8, 9, 11])).toEqual([60, 62, 63, 65, 66, 68, 69, 71, 72])
+})
