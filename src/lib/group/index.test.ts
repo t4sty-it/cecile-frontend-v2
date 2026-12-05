@@ -221,7 +221,7 @@ test('descendantIds walks nested groups', () => {
 })
 
 describe('arrangeGroup', () => {
-  // children of g, each node 220 wide and 8 + 3*25 = 83 tall: the box is 520 x 183
+  // children of g, each node 190 wide and 6 + 3*22 = 72 tall: the box is 490 x 172
   const g = graphOf(
     [{ ...node('g'), group: true }, node('a', 'g', 0, 0), node('b', 'g', 300, 100), node('out', undefined, 7, 7)],
     [...io('a'), ...io('b'), ...io('out')],
@@ -231,8 +231,8 @@ describe('arrangeGroup', () => {
 
   test('children that fit are centered on the screen', () => {
     const p = positions(arrangeGroup(g, 'g', { x: 1000, y: 800 }))
-    expect(p.a).toEqual({ x: 240, y: 308.5 })
-    expect(p.b).toEqual({ x: 540, y: 408.5 })
+    expect(p.a).toEqual({ x: 255, y: 314 })
+    expect(p.b).toEqual({ x: 555, y: 414 })
     expect(p.out).toEqual({ x: 7, y: 7 })
   })
 

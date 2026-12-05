@@ -1,6 +1,10 @@
 import { test, expect } from 'bun:test'
 import { Graph } from './Graph'
 import { Param } from './Param'
+import { NODE_PADDING_TOP as T, NODE_WIDTH as W, PARAM_ROW_HEIGHT as R } from './layout'
+
+// the center of a node's row (0 is the header)
+const rowY = (row: number) => T + R * row + R / 2
 
 const param = (id: string, type: Param['type']): Param =>
   ({ id, parentId: 'n', name: id, type, dataType: 'signal' })
@@ -10,19 +14,19 @@ test('params are laid out one per row, inputs before outputs', () => {
   const params = [param('in', 'input'), param('out', 'output'), param('p', 'param')]
   const graph = new Graph([{ id: 'n', name: 'x', position: { x: 100, y: 50 } }], params, [])
 
-  expect(graph.paramOffset(params[0])).toEqual({ x: 0, y: 8 + 25 + 12.5 })
-  expect(graph.paramOffset(params[2])).toEqual({ x: 0, y: 8 + 50 + 12.5 })
-  expect(graph.paramOffset(params[1])).toEqual({ x: 220, y: 8 + 75 + 12.5 })
-  expect(graph.paramOffsetPosition(params[1])).toEqual({ x: 320, y: 50 + 8 + 75 + 12.5 })
+  expect(graph.paramOffset(params[0])).toEqual({ x: 0, y: rowY(1) })
+  expect(graph.paramOffset(params[2])).toEqual({ x: 0, y: rowY(2) })
+  expect(graph.paramOffset(params[1])).toEqual({ x: W, y: rowY(3) })
+  expect(graph.paramOffsetPosition(params[1])).toEqual({ x: 100 + W, y: 50 + rowY(3) })
 })
 
 test('collapsed outputs all sit on the first output row', () => {
   const params = [param('in', 'input'), param('o1', 'output'), param('o2', 'output'), param('o3', 'output')]
   const graph = new Graph([{ id: 'n', name: 'x', position: { x: 0, y: 0 }, outputsCollapsed: true }], params, [])
 
-  const row = 8 + 50 + 12.5
+  const row = rowY(2)
   expect(params.slice(1).map(p => graph.paramOffset(p))).toEqual([
-    { x: 220, y: row }, { x: 220, y: row }, { x: 220, y: row },
+    { x: W, y: row }, { x: W, y: row }, { x: W, y: row },
   ])
 })
 
@@ -41,6 +45,6 @@ test('the extent reaches the far corner of the farthest nodes', () => {
     { id: 'm', name: 'y', position: { x: 600, y: 0 } },
   ]
   // n: header + an input row + one shared output row; m has no params
-  expect(new Graph(nodes, params, []).extent()).toEqual({ x: 600 + 220, y: 400 + 8 + 25 * 3 })
+  expect(new Graph(nodes, params, []).extent()).toEqual({ x: 600 + W, y: 400 + T + R * 3 })
   expect(new Graph([], [], []).extent()).toEqual({ x: 0, y: 0 })
 })

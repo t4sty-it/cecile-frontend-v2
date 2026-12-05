@@ -2,10 +2,10 @@
 // language (where created nodes go) and the styles: AppGraph hands these to
 // the stylesheets as CSS custom properties, so they're only set here.
 
-export const NODE_WIDTH = 220
-export const NODE_PADDING_TOP = 8
+export const NODE_WIDTH = 190
+export const NODE_PADDING_TOP = 6
 // the header and every param row are this tall
-export const PARAM_ROW_HEIGHT = 25
+export const PARAM_ROW_HEIGHT = 22
 
 // a node's height: its header plus one row per param
 export const nodeHeight = (numParams: number) =>

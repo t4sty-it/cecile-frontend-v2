@@ -2,6 +2,9 @@
   $root: &;
   min-width: var(--node-width);
   padding-top: var(--node-padding-top);
+  // compact: the rows are only --param-row-height tall (see data/layout.ts)
+  font-size: 14px;
+  line-height: 1.3;
   background: white;
   color: #555;
   box-shadow: 0 0 2em rgba(0, 0, 0, 0.2);
@@ -26,7 +29,7 @@
     left: 0;
     right: 0;
     padding: 0.1rem 0.4rem;
-    font-size: 0.75em;
+    font-size: 0.9em;
     color: #ce2727;
     overflow: hidden;
     white-space: nowrap;
@@ -34,8 +37,8 @@
   }
 
   &__header {
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
     display: flex;
     align-items: center;
     font-weight: 600;
@@ -85,7 +88,7 @@
     display: grid;
     place-content: center;
     height: var(--param-row-height);
-    padding: 0 0.5rem;
+    padding: 0 0.45rem;
     background: transparent;
     border: none;
     color: inherit;
@@ -118,11 +121,11 @@
   &-action {
     display: grid;
     place-content: center;
-    padding: 0 0.25rem;
+    padding: 0 0.2rem;
     background: transparent;
     border: none;
     color: inherit;
-    font-size: 1rem;
+    font-size: 14px;
     cursor: pointer;
     transition: transform 200ms, color 200ms;
 
