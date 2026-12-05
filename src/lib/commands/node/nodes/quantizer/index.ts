@@ -35,6 +35,13 @@ export const quantizer: Node = {
       value: 'major'
     },
     {
+      name: 'skip',
+      type: 'param',
+      dataType: 'number',
+      min: 0,
+      value: 0
+    },
+    {
       name: 'output',
       type: 'output',
       dataType: 'signal'
@@ -47,6 +54,7 @@ export const quantizer: Node = {
 class Quantizer extends CustomAudioNode {
 
   private offset: ConstantSourceNode
+  private skip: ConstantSourceNode
   private worklet?: AudioWorkletNode
   private scaleName: string = 'major'
 
@@ -57,6 +65,10 @@ class Quantizer extends CustomAudioNode {
     this.offset.offset.value = 60
     this.offset.start()
 
+    this.skip = this.own(actx.createConstantSource())
+    this.skip.offset.value = 0
+    this.skip.start()
+
     this.createWorklet('quantizer-processor', QuantizerProcessorUrl, {
       numberOfInputs: 1,
       numberOfOutputs: 1
@@ -65,6 +77,7 @@ class Quantizer extends CustomAudioNode {
       this.worklet = n
       this.in.connect(n, 0, 0)
       this.offset.connect(n.parameters.get('offset')!)
+      this.skip.connect(n.parameters.get('skip')!)
       n.connect(this.out)
       n.port.postMessage({ scale: SCALES[this.scaleName] })
     })
@@ -82,6 +95,7 @@ class Quantizer extends CustomAudioNode {
       input: this.in,
       offset: this.offset.offset,
       scale: scaleParam,
+      skip: this.skip.offset,
       output: this.out
     })
   }
