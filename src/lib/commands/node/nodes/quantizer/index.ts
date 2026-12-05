@@ -1,6 +1,7 @@
 import { CustomAudioNode } from "../../custom";
 import { Node } from "../../node";
 import QuantizerProcessorUrl from './quantizer_processor?worker&url';
+import MtofProcessorUrl from '../mtof/mtof_processor?worker&url';
 
 const SCALES: Record<string, number[]> = {
   major: [0, 2, 4, 5, 7, 9, 11],
@@ -41,8 +42,15 @@ export const quantizer: Node = {
       min: 0,
       value: 0
     },
+    // the quantized note as a frequency in Hz, as if through mtof
     {
       name: 'output',
+      type: 'output',
+      dataType: 'signal'
+    },
+    // the quantized note itself, in semitones (MIDI note numbers)
+    {
+      name: 'note',
       type: 'output',
       dataType: 'signal'
     }
@@ -55,6 +63,7 @@ class Quantizer extends CustomAudioNode {
 
   private offset: ConstantSourceNode
   private skip: ConstantSourceNode
+  private note: GainNode
   private worklet?: AudioWorkletNode
   private scaleName: string = 'major'
 
@@ -69,6 +78,8 @@ class Quantizer extends CustomAudioNode {
     this.skip.offset.value = 0
     this.skip.start()
 
+    this.note = this.own(new GainNode(actx, { gain: 1 }))
+
     this.createWorklet('quantizer-processor', QuantizerProcessorUrl, {
       numberOfInputs: 1,
       numberOfOutputs: 1
@@ -78,8 +89,18 @@ class Quantizer extends CustomAudioNode {
       this.in.connect(n, 0, 0)
       this.offset.connect(n.parameters.get('offset')!)
       this.skip.connect(n.parameters.get('skip')!)
-      n.connect(this.out)
+      n.connect(this.note)
       n.port.postMessage({ scale: SCALES[this.scaleName] })
+    })
+
+    // note -> frequency, reusing mtof's processor
+    this.createWorklet('mtof-processor', MtofProcessorUrl, {
+      numberOfInputs: 1,
+      numberOfOutputs: 1
+    })
+    .then(n => {
+      this.note.connect(n)
+      n.connect(this.out)
     })
 
     const scaleParam = {} as { value: string }
@@ -96,7 +117,8 @@ class Quantizer extends CustomAudioNode {
       offset: this.offset.offset,
       scale: scaleParam,
       skip: this.skip.offset,
-      output: this.out
+      output: this.out,
+      note: this.note
     })
   }
 }

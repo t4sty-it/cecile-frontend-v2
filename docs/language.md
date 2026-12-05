@@ -238,7 +238,7 @@ created by the lines above it, so you can build a patch step by step:
 ```cecile
 noise > g:range @gain=12 > sh
 clock @bpm=240 > trigger{ $sh
-$sh > q @scale=pentatonic > mtof > frequency{ osc > g:vca @gain=0.2 > out
+$sh > q @scale=pentatonic > frequency{ osc > g:vca @gain=0.2 > out
 ```
 
 Here `$sh` on the second and third lines refers to the sample & hold created

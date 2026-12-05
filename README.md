@@ -84,11 +84,11 @@ run in order, so `$sh` refers to the sample & hold created on the first line:
 ```cecile
 noise > g:range @gain=12 > sh
 clock @bpm=240 > trigger{ $sh
-$sh > q @scale=pentatonic > mtof > frequency{ osc > g:vca @gain=0.2 > out
+$sh > q @scale=pentatonic > frequency{ osc > g:vca @gain=0.2 > out
 ```
 
-A clock samples random values, which are quantized to a pentatonic scale, converted from MIDI
-notes to Hz and used to play an oscillator.
+A clock samples random values, which are quantized to a pentatonic scale and used to play an
+oscillator (the quantizer's main output is already in Hz; its `note` outlet gives the MIDI note).
 
 ### Connectors
 
