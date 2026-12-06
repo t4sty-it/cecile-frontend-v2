@@ -13,7 +13,7 @@ interface ConsoleInputProps {
   hints?: string[],
   error?: string | null,
   onInput?: (input: string) => void,
-  // false keeps the command out of the history; a promise (e.g. a command
+  // false marks a failure: the command stays in the input, out of the history; a promise (e.g. a command
   // fetching modules) keeps the input read-only until it settles
   onCommand?: (cmd: string) => boolean | void | Promise<boolean | void>,
 }
@@ -64,13 +64,15 @@ const ConsoleInput = forwardRef<ConsoleInputHandle, ConsoleInputProps>(function(
       }
     }
     else success = result
-    if (success !== false && command.length > 0) {
-      setHistory(h => h.at(-1) === command ? h : [...h, command])
-    }
     setHistoryIndex(null)
     setHistoryDraft('')
-    setCommand('')
     onInput && onInput('')
+    // a failed command stays in the input, to be fixed, and out of the history
+    if (success === false) return
+    if (command.length > 0) {
+      setHistory(h => h.at(-1) === command ? h : [...h, command])
+    }
+    setCommand('')
   }
 
   const onSubmit: FormEventHandler<HTMLFormElement> = e => {
