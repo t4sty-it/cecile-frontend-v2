@@ -4,7 +4,7 @@ import AppGraphEdge from './AppGraphEdge'
 
 import './AppGraph.scss'
 import AppNode from '@/components/AppNode/AppNode'
-import AppParam from '@/components/AppParam/AppParam'
+import AppParam, { ParamConnector } from '@/components/AppParam/AppParam'
 import { Param } from '@/data/Param'
 import { Graph } from '@/data/Graph'
 import { Point } from '@/data/Point'
@@ -115,6 +115,26 @@ export default function AppGraph({
     onDeleteNode(nodeId)
   }
 
+  // an input can take wires unless its value is only typed in
+  const connectable = (param: Param) =>
+    param.type == 'input' && param.dataType != 'string' && param.dataType != 'file'
+
+  // the default inlet and outlet, drawn on the node's header
+  const headerConnectors = (node: Node) => {
+    const { input, output } = graph.headerParams(node)
+    return {
+      headerInput: input && connectable(input)
+        ? <ParamConnector type='input' onMouseUp={() => endConnection(input)} />
+        : undefined,
+      headerOutput: output
+        ? <ParamConnector type='output' onMouseDown={e => {
+            setMouse(pointOf(e))
+            startConnection(output)
+          }} />
+        : undefined,
+    }
+  }
+
   // collapsed outputs share one row: its wires all leave from there, but it
   // can't start a new one, since it wouldn't know which output to use
   const outputsOf = (node: Node) => {
@@ -192,6 +212,7 @@ export default function AppGraph({
               name={node.name}
               label={node.label}
               problem={nodeProblem(node)}
+              {...headerConnectors(node)}
               
               inputParams={graph.inputParams(node).map(param =>
                 <AppParam
@@ -201,7 +222,7 @@ export default function AppGraph({
                   dataType={param.dataType}
                   options={dynamicOptions(param) ?? param.options}
                   showInput={param.dataType != 'signal'}
-                  connectable={param.type == 'input' && param.dataType != 'string' && param.dataType != 'file'}
+                  connectable={connectable(param)}
                   onMouseUp={() => endConnection(param)}
                   onChange={onParamChange(param)}
                   type='input'

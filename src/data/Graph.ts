@@ -2,8 +2,10 @@ import { Edge, ParamRef } from "./Edge"
 import { Node } from "./Node"
 import { Param } from "./Param"
 import { Point } from "./Point"
-import { NODE_PADDING_TOP, NODE_WIDTH, PARAM_ROW_HEIGHT, nodeHeight } from "./layout"
+import { NODE_PADDING_TOP, NODE_WIDTH, PARAM_ROW_HEIGHT, isHeaderParam, nodeHeight } from "./layout"
 
+// the row of a param drawn on the header (see isHeaderParam)
+const HEADER_ROW = -1
 
 export class Graph {
   constructor(
@@ -13,7 +15,8 @@ export class Graph {
       this.nodeCache = Object.fromEntries(
         nodes.map(n => [n.id, n])
       )
-      // params are rendered inputs first, then outputs, one per row; a node
+      // the default inlet and outlet sit on the header; the other params are
+      // rendered below it, inputs first, then outputs, one per row; a node
       // with collapsed outputs shows them all on its first output row
       const rows = [
         ...params.filter(p => p.type !== 'output'),
@@ -22,6 +25,14 @@ export class Graph {
       const rowCount: Record<string, number> = {}
       const firstOutputRow: Record<string, number> = {}
       for (const p of rows) {
+        // only one per side fits on the header (group pins can share a name)
+        const header = this.headerByNode.get(p.parentId) ?? {}
+        const side = p.type as 'input' | 'output'
+        if (isHeaderParam(p) && !header[side]) {
+          this.rowCache[p.id] = HEADER_ROW
+          this.headerByNode.set(p.parentId, { ...header, [side]: p })
+          continue
+        }
         const row = rowCount[p.parentId] ?? 0
         if (p.type === 'output') firstOutputRow[p.parentId] ??= row
         this.rowCache[p.id] = p.type === 'output' && this.nodeCache[p.parentId]?.outputsCollapsed
@@ -29,9 +40,7 @@ export class Graph {
           : row
         rowCount[p.parentId] = row + 1
         this.rowsByNode[p.parentId] = Math.max(this.rowsByNode[p.parentId] ?? 0, this.rowCache[p.id] + 1)
-      }
 
-      for (const p of params) {
         const byNode = p.type === 'output' ? this.outputsByNode : this.inputsByNode
         const list = byNode.get(p.parentId)
         if (list) list.push(p)
@@ -41,11 +50,12 @@ export class Graph {
 
   private nodeCache: Record<string, Node> = {}
   private rowCache: Record<string, number> = {}
-  // how many param rows each node shows (collapsed outputs share one)
+  // how many param rows each node shows below its header (collapsed outputs share one)
   private rowsByNode: Record<string, number> = {}
   // each node's params, in order: looked up for every node on every render
   private inputsByNode = new Map<string, Param[]>()
   private outputsByNode = new Map<string, Param[]>()
+  private headerByNode = new Map<string, { input?: Param, output?: Param }>()
 
   // the box the nodes cover, or undefined without nodes
   public bounds(): { min: Point, max: Point } | undefined {
@@ -71,13 +81,19 @@ export class Graph {
     return this.nodeCache[param.parentId]
   }
 
-  // inputs and params
+  // inputs and params drawn below the header
   public inputParams(node: Node): Param[] {
     return this.inputsByNode.get(node.id) ?? []
   }
 
+  // outputs drawn below the header
   public outputParams(node: Node): Param[] {
     return this.outputsByNode.get(node.id) ?? []
+  }
+
+  // the default inlet and outlet, drawn on the header
+  public headerParams(node: Node): { input?: Param, output?: Param } {
+    return this.headerByNode.get(node.id) ?? {}
   }
 
   // where a param's connector sits relative to its node

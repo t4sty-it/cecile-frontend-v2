@@ -14,6 +14,8 @@ export default function AppNode({
   name,
   label,
   problem,
+  headerInput,
+  headerOutput,
   inputParams,
   outputParams,
   outputsCollapsed = false,
@@ -30,6 +32,9 @@ export default function AppNode({
   label?: string,
   // the node can't run, e.g. its module is missing: it's kept as a silent placeholder
   problem?: string,
+  // the default inlet and outlet connectors, drawn on the header row
+  headerInput?: ReactNode,
+  headerOutput?: ReactNode,
   inputParams?: ReactNode,
   outputParams?: ReactNode,
   outputsCollapsed?: boolean,
@@ -123,7 +128,12 @@ export default function AppNode({
 
   return (
     <div ref={ref} className={cx} style={style} onMouseDown={startDrag} onDoubleClick={onDoubleClick}>
-      <div className="app-node__header">
+      <div className={cssClasses(
+        "app-node__header",
+        headerOutput != null && "app-node__header--output",
+      )}>
+        {headerInput}
+        {headerOutput}
         <div
           className="app-node__title"
           title={onRelabel ? 'Double-click to edit the label' : undefined}

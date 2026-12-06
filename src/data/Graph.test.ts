@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test'
 import { Graph } from './Graph'
 import { Param } from './Param'
-import { NODE_PADDING_TOP as T, NODE_WIDTH as W, PARAM_ROW_HEIGHT as R } from './layout'
+import { NODE_PADDING_BOTTOM as B, NODE_PADDING_TOP as T, NODE_WIDTH as W, PARAM_ROW_HEIGHT as R } from './layout'
 
 // the center of a node's row (0 is the header)
 const rowY = (row: number) => T + R * row + R / 2
@@ -45,6 +45,35 @@ test('the extent reaches the far corner of the farthest nodes', () => {
     { id: 'm', name: 'y', position: { x: 600, y: 0 } },
   ]
   // n: header + an input row + one shared output row; m has no params
-  expect(new Graph(nodes, params, []).extent()).toEqual({ x: 600 + W, y: 400 + T + R * 3 })
+  expect(new Graph(nodes, params, []).extent()).toEqual({ x: 600 + W, y: 400 + T + R * 3 + B })
   expect(new Graph([], [], []).extent()).toEqual({ x: 0, y: 0 })
+})
+
+test('the default inlet and outlet sit on the header, the other params below it', () => {
+  const named = (id: string, name: string, type: Param['type']): Param => ({ ...param(id, type), name })
+  const params = [
+    named('i', 'input', 'input'), named('f', 'freq', 'input'),
+    named('o', 'output', 'output'), named('n', 'note', 'output'),
+  ]
+  const node = { id: 'n', name: 'x', position: { x: 0, y: 0 } }
+  const graph = new Graph([node], params, [])
+
+  expect(graph.paramOffset(params[0])).toEqual({ x: 0, y: rowY(0) })
+  expect(graph.paramOffset(params[2])).toEqual({ x: W, y: rowY(0) })
+  expect(graph.paramOffset(params[1])).toEqual({ x: 0, y: rowY(1) })
+  expect(graph.paramOffset(params[3])).toEqual({ x: W, y: rowY(2) })
+  expect(graph.headerParams(node)).toEqual({ input: params[0], output: params[2] })
+  expect(graph.inputParams(node).map(p => p.id)).toEqual(['f'])
+  expect(graph.outputParams(node).map(p => p.id)).toEqual(['n'])
+  // header + two rows
+  expect(graph.extent()).toEqual({ x: W, y: T + R * 3 + B })
+})
+
+test('only one default inlet fits on the header', () => {
+  const named = (id: string): Param => ({ ...param(id, 'input'), name: 'input' })
+  const params = [named('a'), named('b')]
+  const graph = new Graph([{ id: 'n', name: 'x', position: { x: 0, y: 0 } }], params, [])
+
+  expect(graph.paramOffset(params[0])).toEqual({ x: 0, y: rowY(0) })
+  expect(graph.paramOffset(params[1])).toEqual({ x: 0, y: rowY(1) })
 })

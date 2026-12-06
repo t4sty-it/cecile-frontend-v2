@@ -86,21 +86,14 @@
     }
   }
 
-  &--output {
-    #{$root} {
-      &__connector {
-        right: 0;
-        transform: translate(50%, -50%);
-      }
-    }
+  // on the side, so they can also be used outside a param row (the node header)
+  &__connector--output {
+    right: 0;
+    transform: translate(50%, -50%);
   }
 
-  &--input {
-    #{$root} {
-      &__connector {
-        left: 0;
-        transform: translate(-50%, -50%);
-      }
-    }
+  &__connector--input {
+    left: 0;
+    transform: translate(-50%, -50%);
   }
 }

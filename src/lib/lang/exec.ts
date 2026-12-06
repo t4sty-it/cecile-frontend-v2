@@ -2,7 +2,7 @@ import { Node } from "@/data/Node";
 import { Param } from "@/data/Param";
 import * as p from '@/data/Point';
 import { Point } from "@/data/Point";
-import { NODE_WIDTH, nodeHeight } from "@/data/layout";
+import { NODE_WIDTH, nodeHeight, paramRowCount } from "@/data/layout";
 import { fuzzyFilter, fuzzyFind, reverseFuzzyFilter } from "@/utils/fuzzyFind";
 import * as g from '../graph';
 import * as s from '../set';
@@ -199,7 +199,7 @@ function execLines(
       const shown = levelView(lineDiff)
       const created = s.valuesOf(shown.nodes)
       const bottom = Math.max(0, ...created.map(node =>
-        node.position.y - origin.y + nodeHeight(paramsOf(shown, node).length)
+        node.position.y - origin.y + nodeHeight(paramRowCount(paramsOf(shown, node)))
       ))
 
       return {
@@ -334,7 +334,7 @@ export function execCreate(
       ...node,
       position: p.add(
         origin,
-        verticalOffset(params.length, idx)
+        verticalOffset(paramRowCount(params), idx)
       )
     }),
     params

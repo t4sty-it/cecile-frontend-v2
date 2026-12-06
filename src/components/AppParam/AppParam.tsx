@@ -34,18 +34,6 @@ export default function AppParam({
     `app-param--${type}`
   )
 
-  const mouseDown: MouseEventHandler = e => {
-    e.preventDefault()
-    e.stopPropagation()
-    onMouseDown && onMouseDown(e)
-  }
-
-  const mouseUp: MouseEventHandler = e => {
-    e.preventDefault()
-    e.stopPropagation()
-    onMouseUp && onMouseUp(e)
-  }
-
   const onInputChange: FormEventHandler = e => {
     e.preventDefault()
     e.stopPropagation()
@@ -74,13 +62,7 @@ export default function AppParam({
     <div className={className}>
 
       {connectable &&
-        <div className="app-param__connector"
-          onMouseDownCapture={mouseDown}
-          onMouseUpCapture={mouseUp}
-        >
-          <div className="app-param__connector-target"></div>
-        </div>
-
+        <ParamConnector type={type} onMouseDown={onMouseDown} onMouseUp={onMouseUp} />
       }
       
       <div className="app-param__name">{name}</div>
@@ -112,6 +94,38 @@ export default function AppParam({
           }
         </div>
       }
+    </div>
+  )
+}
+
+// the dot wires are dragged from (outputs) and dropped on (inputs), on the node's edge
+export function ParamConnector({
+  type,
+  onMouseDown,
+  onMouseUp,
+}: {
+  type?: 'input' | 'output',
+  onMouseDown?: MouseEventHandler,
+  onMouseUp?: MouseEventHandler,
+}) {
+  const mouseDown: MouseEventHandler = e => {
+    e.preventDefault()
+    e.stopPropagation()
+    onMouseDown && onMouseDown(e)
+  }
+
+  const mouseUp: MouseEventHandler = e => {
+    e.preventDefault()
+    e.stopPropagation()
+    onMouseUp && onMouseUp(e)
+  }
+
+  return (
+    <div className={cssClasses('app-param__connector', type && `app-param__connector--${type}`)}
+      onMouseDownCapture={mouseDown}
+      onMouseUpCapture={mouseUp}
+    >
+      <div className="app-param__connector-target"></div>
     </div>
   )
 }
