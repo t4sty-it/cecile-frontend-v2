@@ -58,7 +58,13 @@ export default function OpenSharedDialog({ sharedRef, onLoad, onCancel }: {
                 <ul>
                   {description.modules.map(({ alias, ref, local }) =>
                     <li key={alias}>
-                      <code>{keyOf(ref)}</code>
+                      {local
+                        ? <code>{keyOf(ref)}</code>
+                        // the exact version the patch loads, not the latest
+                        : <a href={`https://www.npmjs.com/package/${ref.package}/v/${ref.version}`} target="_blank" rel="noopener noreferrer">
+                          <code>{keyOf(ref)}</code>
+                        </a>
+                      }
                       {ref.kind == 'worklet' && <strong> runs its own code</strong>}
                       {local && <strong> from a server on this computer</strong>}
                     </li>
