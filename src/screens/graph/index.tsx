@@ -18,7 +18,8 @@ import { useAudioSync } from "@/hooks/useAudioSync";
 import CommandPalette from "@/components/CommandPalette/CommandPalette";
 import { usePlacement } from "@/hooks/usePlacement";
 import AppMenu from "@/components/AppMenu/AppMenu";
-import { LibrariesIcon, LoadIcon, MidiIcon, PaletteIcon, SaveIcon, ShowcaseIcon } from "@/components/icons";
+import { LibrariesIcon, LoadIcon, MidiIcon, PaletteIcon, SaveIcon, SettingsIcon, ShowcaseIcon } from "@/components/icons";
+import SettingsDialog from "@/components/SettingsDialog/SettingsDialog";
 import MidiLearnModal from "@/components/MidiLearnModal/MidiLearnModal";
 import SavePatchDialog from "@/components/PatchDialog/SavePatchDialog";
 import LoadPatchDialog from "@/components/PatchDialog/LoadPatchDialog";
@@ -39,7 +40,7 @@ import './graph-page.scss'
 export default function GraphPage() {
 
   const graph = useGraphData({ onModuleError: reportModuleError })
-  useAudioSync(graph)
+  const audio = useAudioSync(graph)
   const inputRef = useRef<ConsoleInputHandle>(null)
 
   const mousePositionRef = useMousePositionRef()
@@ -48,7 +49,7 @@ export default function GraphPage() {
   const mouseOnCanvas = () => canvasPoint(canvasRef.current, mousePositionRef.current)
   const midiLearn = useMidiLearn()
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [patchDialog, setPatchDialog] = useState<'save' | 'load' | null>(null)
+  const [dialog, setDialog] = useState<'save' | 'load' | 'settings' | null>(null)
   const [patchName, setPatchName] = useState('')
   const placement = usePlacement(
     (id: string, client: Point) => graph.moveNode(id, canvasPoint(canvasRef.current, client)),
@@ -194,8 +195,8 @@ export default function GraphPage() {
     [['Space'], _ => inputRef.current?.focus()],
     [['m'], () => midiLearn.start(onMidiLearned)],
     [['p'], () => setPaletteOpen(true)],
-    [['s'], () => setPatchDialog('save')],
-    [['o'], () => setPatchDialog('load')],
+    [['s'], () => setDialog('save')],
+    [['o'], () => setDialog('load')],
     [['l'], openLibraries],
     [['g'], groupSelection],
     [['Shift', 'g'], ungroupSelection],
@@ -295,11 +296,12 @@ export default function GraphPage() {
 
       <AppMenu items={[
         { label: 'Command palette', icon: <PaletteIcon size={20} />, shortcut: 'P', onSelect: () => setPaletteOpen(true) },
-        { label: 'Save patch', icon: <SaveIcon size={20} />, shortcut: 'S', onSelect: () => setPatchDialog('save') },
-        { label: 'Load patch', icon: <LoadIcon size={20} />, shortcut: 'O', onSelect: () => setPatchDialog('load') },
+        { label: 'Save patch', icon: <SaveIcon size={20} />, shortcut: 'S', onSelect: () => setDialog('save') },
+        { label: 'Load patch', icon: <LoadIcon size={20} />, shortcut: 'O', onSelect: () => setDialog('load') },
         { label: 'MIDI learn', icon: <MidiIcon size={20} />, shortcut: 'M', onSelect: () => midiLearn.start(onMidiLearned) },
         { label: 'Libraries', icon: <LibrariesIcon size={20} />, shortcut: 'L', onSelect: openLibraries },
         { label: 'Showcase', icon: <ShowcaseIcon size={20} />, onSelect: openShowcase },
+        { label: 'Settings', icon: <SettingsIcon size={20} />, onSelect: () => setDialog('settings') },
       ]}/>
 
       {midiLearn.learning && <MidiLearnModal cancel={midiLearn.cancel}/>}
@@ -316,18 +318,27 @@ export default function GraphPage() {
         <CommandPalette types={graph.nodeTypes} onSelect={onPaletteSelect} onClose={() => setPaletteOpen(false)}/>
       }
 
-      {patchDialog == 'save' &&
+      {dialog == 'save' &&
         <SavePatchDialog
           name={patchName}
           serialize={graph.serialize}
           onSaved={setPatchName}
           onPublished={onPublished}
-          onClose={() => setPatchDialog(null)}
+          onClose={() => setDialog(null)}
         />
       }
 
-      {patchDialog == 'load' &&
-        <LoadPatchDialog onLoad={loadLocalPatch} onClose={() => setPatchDialog(null)}/>
+      {dialog == 'load' &&
+        <LoadPatchDialog onLoad={loadLocalPatch} onClose={() => setDialog(null)}/>
+      }
+
+      {dialog == 'settings' &&
+        <SettingsDialog
+          latencyHint={audio.latencyHint}
+          onLatencyHint={audio.setLatencyHint}
+          latency={audio.latency}
+          onClose={() => setDialog(null)}
+        />
       }
 
       {pendingShare &&

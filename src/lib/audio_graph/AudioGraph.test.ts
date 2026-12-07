@@ -42,6 +42,10 @@ class FakeAudioContext {
   currentTime = 0
   state = 'running'
   closed = false
+  latencyHint: unknown
+  constructor(options?: { latencyHint?: unknown }) {
+    this.latencyHint = options?.latencyHint
+  }
   close() {
     this.closed = true
     return Promise.resolve()
@@ -182,5 +186,31 @@ describe('AudioGraph.reconcile', () => {
     expect(context.closed).toBe(true)
     expect(graph.context).toBeUndefined()
     expect(graph.builtNodes()).toEqual([])
+  })
+
+  test('a new latency hint restarts a running context, which rebuilds the graph', () => {
+    const a = params('a')
+    graph.reconcile({ nodes: nodes('a'), params: a, edges: [] })
+    const old = graph.context as unknown as FakeAudioContext
+    expect(old.latencyHint).toBe('interactive')
+
+    expect(graph.setLatencyHint('interactive')).toBe(false)
+    expect(graph.context as unknown).toBe(old)
+
+    expect(graph.setLatencyHint('playback')).toBe(true)
+    expect(old.closed).toBe(true)
+    const context = graph.context as unknown as FakeAudioContext
+    expect(context.latencyHint).toBe('playback')
+
+    graph.reconcile({ nodes: nodes('a'), params: a, edges: [] })
+    expect(built.size).toBe(2)
+    expect(nth(1).freq.value).toBe(440)
+  })
+
+  test('a latency hint set before init() is used for the first context', () => {
+    const fresh = new AudioGraph()
+    expect(fresh.setLatencyHint('balanced')).toBe(false)
+    fresh.init()
+    expect((fresh.context as unknown as FakeAudioContext).latencyHint).toBe('balanced')
   })
 })

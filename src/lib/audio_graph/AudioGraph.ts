@@ -54,6 +54,30 @@ export class AudioGraph {
 
   private actx?: AudioContext
 
+  // how much latency the context may trade for fewer dropouts; fixed for a
+  // context's life
+  private latencyHint: AudioContextLatencyCategory = 'interactive'
+
+  // A running context starts over with the new value, telling whether it did
+  // (then the next reconcile rebuilds everything, see reset)
+  public setLatencyHint(hint: AudioContextLatencyCategory): boolean {
+    if (hint == this.latencyHint) return false
+    this.latencyHint = hint
+    if (this.actx == null) return false
+    this.reset()
+    return true
+  }
+
+  private newContext() {
+    return new AudioContext({ latencyHint: this.latencyHint })
+  }
+
+  // the context's output latency in seconds, where the browser reports it
+  public get latency(): number | undefined {
+    if (this.actx?.baseLatency == null) return undefined
+    return this.actx.baseLatency + (this.actx.outputLatency || 0)
+  }
+
   private nodes = setOf<Box<CustomAudioNode>>([], () => '')
   private params = setOf<Box<AudioParamValue>>([], () => '')
   private edges = setOf<Box<AudioEdge>>([], () => '')
@@ -74,7 +98,7 @@ export class AudioGraph {
 
   public init() {
     if (this.actx == null) {
-      this.actx = new AudioContext()
+      this.actx = this.newContext()
       console.debug('audio context initialized')
     }
     // a context made without a user gesture (see reset) starts suspended
@@ -156,11 +180,12 @@ export class AudioGraph {
   }
 
   // Throws the whole audio graph away for a fresh context, e.g. when the
-  // audio thread hangs; the next reconcile rebuilds everything. Without a
-  // user gesture the new context starts suspended until the next click.
+  // audio thread hangs or the latency changes; the next reconcile rebuilds
+  // everything. Without a user gesture the new context starts suspended
+  // until the next click.
   public reset() {
     this.actx?.close().catch(() => {})
-    this.actx = new AudioContext()
+    this.actx = this.newContext()
     this.forgetAll()
   }
 

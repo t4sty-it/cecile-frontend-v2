@@ -1,7 +1,7 @@
 import { ReactNode, useEffect } from 'react'
 import './PatchDialog.scss'
 
-// The frame shared by the save and load dialogs: closes on Escape or a
+// The frame shared by the save, load and settings dialogs: closes on Escape or a
 // click on the backdrop.
 export default function PatchDialog({ title, error, onClose, children }: {
   title: string,

@@ -6,7 +6,8 @@ import { Node as NodeType } from "@/lib/commands/node/node"
 import { isGroup } from "@/lib/group"
 import { notify } from "@/lib/modules/notices"
 import { Imports, keyOf, registry } from "@/lib/modules/registry"
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { LatencyHint, readLatencyHint, writeLatencyHint } from "@/lib/settings"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { useAudioGraph } from "./useAudioGraph"
 import { useModuleBlame } from "./useModuleBlame"
 
@@ -20,7 +21,8 @@ type Patch = {
 
 // Keeps the Web Audio graph in step with the patch, from the first click on
 // (see useAudioGraph): rebuilds what a module reload or a hang (see
-// useModuleBlame) invalidates, and reports what can't be built.
+// useModuleBlame) or a latency change invalidates, and reports what can't
+// be built.
 export function useAudioSync({ nodes, params, edges, modules, nodeTypes }: Patch) {
   // module node types appear as modules load: placeholders until then
   const registryVersion = useSyncExternalStore(registry.subscribe, () => registry.version)
@@ -28,6 +30,20 @@ export function useAudioSync({ nodes, params, edges, modules, nodeTypes }: Patch
   // bumped when the audio graph starts over, to rebuild it
   const [audioResets, setAudioResets] = useState(0)
   const { afterReconcile } = useModuleBlame(audioGraph, modules, () => setAudioResets(n => n + 1))
+
+  const [latencyHint, setLatencyHintState] = useState(readLatencyHint)
+  // before the first click makes the context
+  useLayoutEffect(() => {
+    audioGraph.current.setLatencyHint(latencyHint)
+  })
+
+  // Called from the click that picks it, so the context it restarts may play
+  // straight away (autoplay policy).
+  const setLatencyHint = (hint: LatencyHint) => {
+    writeLatencyHint(hint)
+    setLatencyHintState(hint)
+    if (audioGraph.current.setLatencyHint(hint)) setAudioResets(n => n + 1)
+  }
 
   // An alias now standing for other code (a local module imported again, an
   // undo across such an import): rebuild its nodes with that code. Before the
@@ -59,4 +75,11 @@ export function useAudioSync({ nodes, params, edges, modules, nodeTypes }: Patch
     }
     afterReconcile()
   }, [initialized, audioGraph, audioNodes, params, edges, registryVersion, audioResets, afterReconcile])
+
+  return {
+    latencyHint,
+    setLatencyHint,
+    // in seconds, once the context exists and if the browser reports it
+    latency: () => audioGraph.current.latency,
+  }
 }
