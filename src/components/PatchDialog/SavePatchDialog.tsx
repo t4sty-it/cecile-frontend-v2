@@ -3,18 +3,22 @@ import { downloadPatch, listPatches, savePatch } from '@/lib/patch/storage'
 import { FormEventHandler, useState } from 'react'
 import PatchDialog from './PatchDialog'
 import { usePatchAttempt } from './usePatchAttempt'
+import PublishSection from './PublishSection'
+import { SharedRef } from '@/lib/showcase/ref'
 
 // Saves the current patch to the browser under a name, or exports it as a file.
 export default function SavePatchDialog({
   name: initialName,
   serialize,
   onSaved,
+  onPublished,
   onClose,
 }: {
   // the name the patch was last saved or loaded under, to prefill
   name: string,
   serialize: () => SavedPatch,
   onSaved: (name: string) => void,
+  onPublished: (ref: SharedRef) => void,
   onClose: () => void,
 }) {
 
@@ -57,6 +61,8 @@ export default function SavePatchDialog({
       </form>
 
       <p className="patch-dialog__note">Audio files picked in sample modules aren't saved.</p>
+
+      <PublishSection name={trimmed || initialName} serialize={serialize} onPublished={onPublished} />
     </PatchDialog>
   )
 }

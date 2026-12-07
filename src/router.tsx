@@ -6,6 +6,7 @@ import GraphPage from './screens/graph/index.tsx';
 import { SelectionProvider } from './contexts/SelectionContext.tsx';
 import DocsOverlay from './components/DocsOverlay/DocsOverlay.tsx';
 import LibrariesOverlay from './components/LibrariesOverlay/LibrariesOverlay.tsx';
+import ShowcaseOverlay from './components/ShowcaseOverlay/ShowcaseOverlay.tsx';
 import ErrorPage from './screens/error/index.tsx';
 
 export const router = createBrowserRouter([
@@ -34,6 +35,10 @@ export const router = createBrowserRouter([
           {
             path: 'libraries',
             element: <LibrariesOverlay/>
+          },
+          {
+            path: 'showcase',
+            element: <ShowcaseOverlay/>
           }
         ]
       }

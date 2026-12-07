@@ -13,15 +13,17 @@ import { hintsFor } from "@/lib/lang/hints";
 import { Fragment, useMemo, useRef, useState } from "react";
 import { ancestry, isGroup, viewOf } from "@/lib/group";
 import { useSelectionStore } from "@/contexts/SelectionContext";
-import { Outlet, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAudioSync } from "@/hooks/useAudioSync";
 import CommandPalette from "@/components/CommandPalette/CommandPalette";
 import { usePlacement } from "@/hooks/usePlacement";
 import AppMenu from "@/components/AppMenu/AppMenu";
-import { LibrariesIcon, LoadIcon, MidiIcon, PaletteIcon, SaveIcon } from "@/components/icons";
+import { LibrariesIcon, LoadIcon, MidiIcon, PaletteIcon, SaveIcon, ShowcaseIcon } from "@/components/icons";
 import MidiLearnModal from "@/components/MidiLearnModal/MidiLearnModal";
 import SavePatchDialog from "@/components/PatchDialog/SavePatchDialog";
 import LoadPatchDialog from "@/components/PatchDialog/LoadPatchDialog";
+import OpenSharedDialog from "@/components/PatchDialog/OpenSharedDialog";
+import { formatSharedRef, parseSharedRef, repositoryUrl, SharedRef } from "@/lib/showcase/ref";
 import { Patch } from "@/lib/patch";
 import { Clip } from "@/lib/clipboard";
 import { loadImports, registry } from "@/lib/modules/registry";
@@ -53,6 +55,7 @@ export default function GraphPage() {
     graph.commit, graph.revert)
   const routerNavigate = useNavigate()
   const openLibraries = () => routerNavigate('/graph/libraries')
+  const openShowcase = () => routerNavigate('/graph/showcase')
 
   const selection = useSelectionStore()
   const [currentParentId, setCurrentParentId] = useState<string | undefined>()
@@ -132,6 +135,41 @@ export default function GraphPage() {
     graph.load(patch)
     navigate(undefined)
     setPatchName(name)
+  }
+
+  // A shared patch is in the url hash (see lib/showcase/ref), so the url can
+  // be passed around; one that isn't the loaded one asks before loading.
+  // Coming from a link, the showcase or a publish, it's handled the same way.
+  const { hash } = useLocation()
+  const [loadedShare, setLoadedShare] = useState<string | null>(null)
+  const hashRef = parseSharedRef(hash)
+  const pendingShare = hashRef && formatSharedRef(hashRef) !== loadedShare ? hashRef : null
+  // where the loaded patch comes from, linked in the header
+  const loadedRef = loadedShare === null ? undefined : parseSharedRef(loadedShare)
+
+  const showShare = (key: string | null) => {
+    setLoadedShare(key)
+    if (key !== null || hash !== '') routerNavigate(key === null ? '/graph' : `/graph#${key}`, { replace: true })
+  }
+
+  const loadShared = async (patch: Patch, name: string) => {
+    if (pendingShare === null) return
+    await loadPatch(patch, name)
+    setLoadedShare(formatSharedRef(pendingShare))
+  }
+
+  // declining leaves the url naming the patch still loaded
+  const declineShared = () => showShare(loadedShare)
+
+  // the patch no longer comes from the hash
+  const loadLocalPatch = async (patch: Patch, name: string) => {
+    await loadPatch(patch, name)
+    showShare(null)
+  }
+
+  const onPublished = (ref: SharedRef) => {
+    showShare(formatSharedRef(ref))
+    setPatchName(ref.repo)
   }
 
   const onPaletteSelect =(nodeType: string) => {
@@ -226,6 +264,14 @@ export default function GraphPage() {
 
       <div className="graph-page__header">
         Cécile 2.0
+        {loadedRef &&
+          <>
+            {' - '}
+            <a href={repositoryUrl(loadedRef)} target="_blank" rel="noopener noreferrer" title="Open on GitHub">
+              {loadedRef.owner} - {loadedRef.repo}
+            </a>
+          </>
+        }
       </div>
 
       {path.length > 0 &&
@@ -253,6 +299,7 @@ export default function GraphPage() {
         { label: 'Load patch', icon: <LoadIcon size={20} />, shortcut: 'O', onSelect: () => setPatchDialog('load') },
         { label: 'MIDI learn', icon: <MidiIcon size={20} />, shortcut: 'M', onSelect: () => midiLearn.start(onMidiLearned) },
         { label: 'Libraries', icon: <LibrariesIcon size={20} />, shortcut: 'L', onSelect: openLibraries },
+        { label: 'Showcase', icon: <ShowcaseIcon size={20} />, onSelect: openShowcase },
       ]}/>
 
       {midiLearn.learning && <MidiLearnModal cancel={midiLearn.cancel}/>}
@@ -274,12 +321,22 @@ export default function GraphPage() {
           name={patchName}
           serialize={graph.serialize}
           onSaved={setPatchName}
+          onPublished={onPublished}
           onClose={() => setPatchDialog(null)}
         />
       }
 
       {patchDialog == 'load' &&
-        <LoadPatchDialog onLoad={loadPatch} onClose={() => setPatchDialog(null)}/>
+        <LoadPatchDialog onLoad={loadLocalPatch} onClose={() => setPatchDialog(null)}/>
+      }
+
+      {pendingShare &&
+        <OpenSharedDialog
+          key={formatSharedRef(pendingShare)}
+          sharedRef={pendingShare}
+          onLoad={loadShared}
+          onCancel={declineShared}
+        />
       }
 
       <Notices/>

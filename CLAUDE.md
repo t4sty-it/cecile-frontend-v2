@@ -64,6 +64,7 @@ Each node type (`src/lib/commands/node/nodes/*`) exports a `Node` (`{params, bui
 - `src/components/ConsoleInput/` — the command-line input bar; shows fuzzy-matched autocomplete hints (against `lib/commands` node type names) and forwards submitted text to `execCommand`.
 - `src/components/AppMenu/` — the top-right dropdown (command palette, save, load, MIDI learn); takes a list of `{label, icon, shortcut, onSelect}` items from `GraphPage`.
 - `src/components/PatchDialog/` — save/load dialogs. `src/lib/patch/` serializes the history snapshot (`Patch`: graph + definitions) to a versioned, JSON-safe `SavedPatch` (edges as param ids, `File` values dropped) and validates on load; `storage.ts` keeps named patches in localStorage and handles file export/import.
+- Sharing (`src/lib/showcase/`): a shared patch is a public GitHub repo with the `cecile-patch` topic and a root `patch.cecile.json`, one patch per repo. The editor url names it in the hash (`/graph#github:owner/repo`, `ref.ts`); `GraphPage` shows `OpenSharedDialog` for any hash patch that isn't the loaded one, which fetches it and lists what it downloads and opens (`lib/patch/describe.ts`) before loading. `ShowcaseOverlay` (`/graph/showcase`) lists the repos by stars and just sets the hash; `PublishSection` in the save dialog publishes with a personal access token kept in localStorage (`github.ts`).
 
 ### Infra
 
