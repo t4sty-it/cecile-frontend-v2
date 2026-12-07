@@ -35,13 +35,15 @@ export class ClockProcessor extends DisposableProcessor {
     for (let sample = 0; sample < numSamples; sample++) {
       const curBpm = bpm.length > 1 ? bpm[sample] : bpm[0]
       const curPulseWidth = pulseWidth.length > 1 ? pulseWidth[sample] : pulseWidth[0]
-      const value = this.phase < curPulseWidth ? 1 : 0
+      const freq = curBpm / 60
+      // a stopped clock (0 bpm) is low: its phase never moves, so it would
+      // otherwise hold whatever it stopped on, high when starting at phase 0
+      const value = freq > 0 && this.phase < curPulseWidth ? 1 : 0
 
       for (let chn = 0; chn < output.length; chn++) {
         output[chn][sample] = value
       }
 
-      const freq = curBpm / 60
       this.phase = (this.phase + freq / sampleRate) % 1
     }
 
