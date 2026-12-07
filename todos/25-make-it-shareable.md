@@ -16,5 +16,5 @@ Abbiamo bisogno di una pagina di showcase di progetti:
 
 Dopo la prima versione:
 
-- salvataggio su GitHub: passare dal token incollato (personal access token) a OAuth vero, con una Scaleway Function per lo scambio codice→token (il client_secret non può stare nel sito statico)
+- salvataggio su GitHub: passare dal token incollato (personal access token) a OAuth vero, con una Scaleway Function per lo scambio codice→token (il client_secret non può stare nel sito statico). Codice fatto (`functions/github-oauth`, `infra/github-oauth`); manca: OAuth app di produzione, `terraform apply`, `env/.env.production` con client ID e `token_url`, deploy
 - aggiungere GitLab come provider (ricerca per topic `cecile-patch` ordinata per stelle + lettura raw, entrambe senza auth e con CORS)

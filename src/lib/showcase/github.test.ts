@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { emptyPatch, PatchError, toSaved } from "@/lib/patch"
-import { fetchShared, publish, suggestRepoName, toBase64 } from "./github"
+import { fetchShared, publish, suggestRepoName, toBase64, TokenError } from "./github"
 
 const realFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = realFetch })
@@ -125,6 +125,6 @@ describe('publish', () => {
     mockFetch({ 'GET /user': ok({ message: 'Bad credentials' }, 401) })
     const e = await thrown(publish('t', 'bass', saved, homepage))
     expect(e).toBeInstanceOf(PatchError)
-    expect((e as Error).message).toContain('rejected the token')
+    expect(e).toBeInstanceOf(TokenError)
   })
 })

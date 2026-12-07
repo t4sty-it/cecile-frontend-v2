@@ -1,11 +1,12 @@
 import { SavedPatch } from '@/lib/patch'
-import { forgetToken, NEW_TOKEN_URL, publish, readToken, storeToken, suggestRepoName, TOPIC } from '@/lib/showcase/github'
+import { forgetToken, publish, readToken, storeToken, suggestRepoName, TokenError, TOPIC } from '@/lib/showcase/github'
+import { signIn } from '@/lib/showcase/oauth'
 import { isRepoName, repositoryUrl, SharedRef, shareUrl } from '@/lib/showcase/ref'
-import { FormEventHandler, useState } from 'react'
+import { FormEventHandler, useEffect, useRef, useState } from 'react'
 import { usePatchAttempt } from './usePatchAttempt'
 
 // Shares the patch in the showcase: a public GitHub repository of the user's,
-// written with a personal access token kept in this browser.
+// written with the token signing in to GitHub gives, kept in this browser.
 export default function PublishSection({ name, serialize, onPublished }: {
   name: string,
   serialize: () => SavedPatch,
@@ -13,34 +14,48 @@ export default function PublishSection({ name, serialize, onPublished }: {
 }) {
 
   const [token, setToken] = useState(readToken)
-  const [tokenInput, setTokenInput] = useState('')
   const [repo, setRepo] = useState(() => suggestRepoName(name))
   const [published, setPublished] = useState<SharedRef | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState<'idle' | 'signing-in' | 'publishing'>('idle')
   const { error, attempt, clearError } = usePatchAttempt()
+  // gives up waiting for the sign-in window
+  const cancelSignIn = useRef<(() => void) | null>(null)
 
-  const usedToken = token ?? tokenInput.trim()
+  useEffect(() => () => cancelSignIn.current?.(), [])
 
   const submit: FormEventHandler = e => {
     e.preventDefault()
-    if (usedToken === '' || !isRepoName(repo)) return
-    setBusy(true)
+    if (!isRepoName(repo) || status != 'idle') return
     attempt(async () => {
-      const ref = await publish(usedToken, repo, serialize(), r => shareUrl(r))
-      // kept once it has worked
-      if (token === null) {
-        storeToken(usedToken)
-        setToken(usedToken)
+      try {
+        let used = token
+        if (used === null) {
+          // opened right away, from the click: a popup opened later is blocked
+          const { token: signedIn, cancel } = signIn()
+          cancelSignIn.current = cancel
+          setStatus('signing-in')
+          used = await signedIn
+          storeToken(used)
+          setToken(used)
+        }
+        setStatus('publishing')
+        const ref = await publish(used, repo, serialize(), r => shareUrl(r))
+        setPublished(ref)
+        onPublished(ref)
+      } catch (e) {
+        // the next publish signs in again
+        if (e instanceof TokenError) signOut()
+        throw e
+      } finally {
+        cancelSignIn.current = null
+        setStatus('idle')
       }
-      setPublished(ref)
-      onPublished(ref)
-    }).finally(() => setBusy(false))
+    })
   }
 
-  const forget = () => {
+  const signOut = () => {
     forgetToken()
     setToken(null)
-    setTokenInput('')
   }
 
   return (
@@ -49,40 +64,26 @@ export default function PublishSection({ name, serialize, onPublished }: {
       <p className="patch-dialog__note">
         Publishes the patch to a public repository of yours with the <code>{TOPIC}</code> topic,
         so it shows in the showcase and gets a link anyone can open.
+        {token === null && ' Publishing asks you to sign in to GitHub first.'}
       </p>
 
       <form onSubmit={submit}>
-        {token === null &&
-          <>
-            <p className="patch-dialog__note">
-              Cécile needs a GitHub token to write for you:{' '}
-              <a href={NEW_TOKEN_URL} target="_blank" rel="noopener noreferrer">create a classic token</a>{' '}
-              with the <code>public_repo</code> scope (it's preselected), then paste it here.
-              It's kept in this browser only.
-            </p>
-            <div className="patch-dialog__row">
-              <input
-                type="password"
-                placeholder="ghp_…"
-                autoComplete="off"
-                value={tokenInput}
-                onChange={e => { setTokenInput(e.target.value); clearError() }}
-              />
-            </div>
-          </>
-        }
-
         <div className="patch-dialog__row">
           <input
             placeholder="Repository name"
             value={repo}
             onChange={e => { setRepo(e.target.value); setPublished(null); clearError() }}
           />
-          <button type="submit" disabled={busy || usedToken === '' || !isRepoName(repo)}>
-            {busy ? 'Publishing…' : 'Publish'}
-          </button>
+          {status == 'signing-in'
+            ? <button type="button" onClick={() => cancelSignIn.current?.()}>Cancel sign-in</button>
+            : <button type="submit" disabled={status != 'idle' || !isRepoName(repo)}>
+              {status == 'publishing' ? 'Publishing…' : 'Publish'}
+            </button>
+          }
         </div>
       </form>
+
+      {status == 'signing-in' && <p className="patch-dialog__note">Waiting for GitHub: sign in in the window that opened.</p>}
 
       {repo !== '' && !isRepoName(repo) &&
         <p className="patch-dialog__note">Letters, digits, <code>.</code>, <code>-</code> and <code>_</code> only.</p>
@@ -108,7 +109,7 @@ export default function PublishSection({ name, serialize, onPublished }: {
 
       {token !== null &&
         <p className="patch-dialog__note">
-          Using the token saved in this browser. <button type="button" className="patch-dialog__link" onClick={forget}>Forget it</button>
+          Signed in to GitHub in this browser. <button type="button" className="patch-dialog__link" onClick={signOut}>Sign out</button>
         </p>
       }
     </section>

@@ -6,7 +6,8 @@
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "emitDeclarationOnly": true,
-    "allowSyntheticDefaultImports": true
+    "allowSyntheticDefaultImports": true,
+    "types": ["bun-types"]
   },
-  "include": ["vite.config.ts", "plugins"]
+  "include": ["vite.config.ts", "plugins", "functions"]
 }

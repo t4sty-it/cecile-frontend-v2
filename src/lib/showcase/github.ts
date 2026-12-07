@@ -5,9 +5,8 @@ import { isRepoName, SharedRef } from "./ref"
 // The showcase on GitHub: a shared patch is a public repository with the
 // `cecile-patch` topic and the patch in `patch.cecile.json` at its root.
 // Listing (topic search, sorted by stars) and reading (raw files) need no
-// account; publishing needs a personal access token with the `public_repo`
-// scope, pasted by the user and kept in this browser.
-// TODO: real OAuth (see todos/25), which needs a server for the code exchange.
+// account; publishing needs a token with the `public_repo` scope, from
+// signing in (oauth.ts) and kept in this browser.
 
 export const TOPIC = 'cecile-patch'
 export const PATCH_FILE = 'patch.cecile.json'
@@ -15,8 +14,8 @@ export const PATCH_FILE = 'patch.cecile.json'
 const API = 'https://api.github.com'
 const RAW = 'https://raw.githubusercontent.com'
 
-// where the user creates the token, its scope and name filled in
-export const NEW_TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=public_repo&description=C%C3%A9cile'
+// the token is expired or revoked: signing in again gets a new one
+export class TokenError extends PatchError {}
 
 const TOKEN_KEY = 'cecile:github-token'
 
@@ -77,7 +76,7 @@ async function failure(res: Response, what: string): Promise<PatchError> {
     const when = reset ? ` after ${new Date(reset).toLocaleTimeString()}` : ' later'
     return new PatchError(`GitHub's rate limit is reached: try again${when}`)
   }
-  if (res.status == 401) return new PatchError('GitHub rejected the token: it may be expired or revoked')
+  if (res.status == 401) return new TokenError('GitHub rejected the sign-in: it may have expired or been revoked')
   let message = ''
   try {
     const body = await res.json()
@@ -176,7 +175,7 @@ export async function publish(token: string, repo: string, patch: SavedPatch, ho
       body: JSON.stringify({ name: repo, description: 'A Cécile patch', homepage: homepage(ref), has_wiki: false }),
     }, token)
     if (created.status == 403 || created.status == 404)
-      throw new PatchError('The token can\'t create repositories: it needs the public_repo scope')
+      throw new TokenError('GitHub didn\'t let Cécile create the repository: sign in again and grant access to public repositories')
     await json(created, `Creating ${owner}/${repo}`)
     await json(await request(`${repoPath}/topics`, {
       method: 'PUT',

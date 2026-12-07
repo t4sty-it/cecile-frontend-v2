@@ -8,6 +8,7 @@ import DocsOverlay from './components/DocsOverlay/DocsOverlay.tsx';
 import LibrariesOverlay from './components/LibrariesOverlay/LibrariesOverlay.tsx';
 import ShowcaseOverlay from './components/ShowcaseOverlay/ShowcaseOverlay.tsx';
 import ErrorPage from './screens/error/index.tsx';
+import OAuthCallbackPage from './screens/oauth/index.tsx';
 
 export const router = createBrowserRouter([
   {
@@ -41,6 +42,11 @@ export const router = createBrowserRouter([
             element: <ShowcaseOverlay/>
           }
         ]
+      },
+
+      {
+        path: 'oauth/github',
+        element: <OAuthCallbackPage/>
       }
     ]
   },
