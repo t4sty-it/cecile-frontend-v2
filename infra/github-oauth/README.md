@@ -67,10 +67,12 @@ archive zips whatever `dist/` holds, and a changed hash redeploys.
 
 Notes:
 
-- **`dist/` holds a `package.json` saying `commonjs`.** The bundle is CJS (the
-  runtime looks up `handler.handle` as `module.exports.handle`), but the repo's
-  root `package.json` says `"type": "module"`, which would make Node read it
-  as ESM when testing locally. `build:oauth` writes it; it ships in the zip.
+- **The bundle is ESM, with a `package.json` saying `"type": "module"`.**
+  The runtime loads the handler with `import()`, which can't see the named
+  exports of a CJS bundle from `bun build` (they're getters Node's static
+  analysis misses): with CJS every request failed with `handler is not a
+  function: handle`. `build:oauth` writes that `package.json`; it ships in
+  the zip.
 - **CORS is the guard.** Only `allowed_origins` get CORS headers, and requests
   from any other origin are refused outright, so no other site can turn codes
   into tokens through this function (the code is single-use and bound to the

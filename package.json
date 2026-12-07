@@ -10,7 +10,7 @@
     "lint:watch": "bun scripts/lint-watch.ts",
     "preview": "vite preview",
     "deploy": "bash scripts/deploy.sh",
-    "build:oauth": "bun build functions/github-oauth/handler.ts --target=node --format=cjs --outfile=functions/github-oauth/dist/handler.js && echo '{ \"type\": \"commonjs\" }' > functions/github-oauth/dist/package.json",
+    "build:oauth": "bun build functions/github-oauth/handler.ts --target=node --format=esm --outfile=functions/github-oauth/dist/handler.js && echo '{ \"type\": \"module\" }' > functions/github-oauth/dist/package.json",
     "parser": "peggy --plugin ./node_modules/ts-pegjs/dist/tspegjs.js --allowed-start-rules Program,ParamInput -o ./src/lib/lang/parser.ts --cache ./src/lib/lang/grammar.pegjs"
   },
   "dependencies": {
