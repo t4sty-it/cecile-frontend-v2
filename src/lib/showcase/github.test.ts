@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test"
 import { emptyPatch, PatchError, toSaved } from "@/lib/patch"
-import { fetchShared, publish, suggestRepoName, toBase64, TokenError } from "./github"
+import { fetchShared, publish, searchShowcase, suggestRepoName, toBase64, TokenError } from "./github"
 
 const realFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = realFetch })
@@ -126,5 +126,20 @@ describe('publish', () => {
     const e = await thrown(publish('t', 'bass', saved, homepage))
     expect(e).toBeInstanceOf(PatchError)
     expect(e).toBeInstanceOf(TokenError)
+  })
+})
+
+describe('searchShowcase', () => {
+  test('retries without a rejected token', async () => {
+    const auths: (string | null)[] = []
+    globalThis.fetch = (async (_: string, init?: RequestInit) => {
+      const auth = (init?.headers as Record<string, string>)?.Authorization ?? null
+      auths.push(auth)
+      return auth
+        ? new Response('{"message":"Bad credentials"}', { status: 401 })
+        : new Response(JSON.stringify({ items: [{ name: 'bass', owner: { login: 'me' }, description: null, stargazers_count: 3 }] }))
+    }) as typeof fetch
+    expect(await searchShowcase('stale')).toEqual([{ owner: 'me', repo: 'bass', description: undefined, stars: 3, updatedAt: undefined }])
+    expect(auths).toEqual(['Bearer stale', null])
   })
 })

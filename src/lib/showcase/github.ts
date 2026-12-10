@@ -112,10 +112,16 @@ type SearchResult = {
 
 // The shared patches, most starred first: one page of 100, GitHub's max.
 // Unauthenticated, search allows 10 requests a minute; the token, when
-// there's one, raises that.
+// there's one, raises that. A rejected token is forgotten and the search
+// retried without it: listing needs no account.
 export async function searchShowcase(token = readToken()): Promise<ShowcaseEntry[]> {
   const q = encodeURIComponent(`topic:${TOPIC}`)
-  const res = await request(`${API}/search/repositories?q=${q}&sort=stars&order=desc&per_page=100`, {}, token)
+  const url = `${API}/search/repositories?q=${q}&sort=stars&order=desc&per_page=100`
+  let res = await request(url, {}, token)
+  if (res.status == 401 && token) {
+    forgetToken()
+    res = await request(url)
+  }
   const { items } = await json(res, 'Searching GitHub') as SearchResult
   return items.map(item => ({
     owner: item.owner.login,
