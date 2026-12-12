@@ -156,7 +156,13 @@ export default function AppGraph({
     )
   }
 
+  // A rubber-band drag must not select page text, which would hand Ctrl+C to
+  // the browser instead of copying modules. Preventing the default also keeps
+  // focus where it was, so the console input is blurred by hand.
   const onMouseDown: React.MouseEventHandler = e => {
+    e.preventDefault()
+    window.getSelection()?.removeAllRanges()
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     setMouse(pointOf(e))
     beginSelection(pointOf(e))
   }

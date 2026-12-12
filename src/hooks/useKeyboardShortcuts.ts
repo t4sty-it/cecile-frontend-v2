@@ -46,8 +46,11 @@ const isEditable = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
 
-// text selected on the page (e.g. in the docs) keeps the browser's copy
-const hasTextSelection = () => !(window.getSelection()?.isCollapsed ?? true)
+// text selected on the page (e.g. in the docs) keeps the browser's copy.
+// Only actual text counts: a range over user-select: none elements (the
+// nodes) is not collapsed but selects nothing to copy.
+const hasTextSelection = () => (window.getSelection()?.toString() ?? '') !== ''
+const isCopy = (e: KeyEventLike) => (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c'
 
 // Fires on keydown, like the browser's own shortcuts. A held key repeats
 // only shortcuts with Control or Meta (undo, redo, paste), not the ones
@@ -65,7 +68,7 @@ export function useKeyboardShortcuts(shortcuts: [Shortcut, ShortcutAction][]) {
       if (action == null) return
       const withCommand = e.ctrlKey || e.metaKey
       if (e.repeat && !withCommand) return
-      if (withCommand && hasTextSelection()) return
+      if (isCopy(e) && hasTextSelection()) return
       e.preventDefault()
       e.stopPropagation()
       action(e)
