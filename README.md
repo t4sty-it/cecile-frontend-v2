@@ -228,6 +228,14 @@ compiled to HTML at build time by a small Vite plugin (`plugins/markdown.ts`), a
 plugin rewrites them to in-app routes. Tag runnable Cécile snippets as ` ```cecile ` blocks:
 in the app they get a "Try it" button that loads them into the console.
 
+## Known issues
+
+- **Password manager extensions slow down dragging.** KeePassXC-Browser can mistake the
+  parameter fields of modules for one-time-code fields and attach a "Fill TOTP from KeePassXC"
+  button to each of them, notably after pasting modules; repositioning those buttons makes
+  dragging sluggish. Turn off the TOTP field icons in the extension's settings, or disable the
+  extension for this site.
+
 ## Contributing
 
 Issues and pull requests are welcome! Before opening a PR, please make sure that `bun test`,
