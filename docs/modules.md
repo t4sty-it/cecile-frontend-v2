@@ -26,7 +26,7 @@ out of an outlet called `output`. Those are the ones a connector uses by default
 | `gain` | Amplifier / VCA. Its `gain` can be modulated by a signal. |
 | `delay` | Delay line with modulatable `time`. |
 | `ahr` | Slew / envelope follower. Rises towards the input at the `attack` rate, falls at the `release` rate, and stays within 0–1. Feed it a gate to get an envelope. |
-| `adsr` | Envelope generator driven by a gate on `input` (on while > 0). `attack`, `decay` and `release` are times in seconds, `sustain` is a level (0–1); all four can be modulated by a signal. Retriggering starts the attack from the current level. |
+| `adsr` | Envelope generator driven by a gate on `input` (on while > 0). The gate's value (clamped to 0–1) scales the envelope: it peaks at it and sustains at `sustain` times it, so a `velocity` can be the gate. `attack`, `decay` and `release` are times in seconds, `sustain` is a level (0–1); all four can be modulated by a signal. Retriggering starts the attack from the current level. |
 | `clip` | Clamps the signal between `min` and `max`. |
 | `samphold` | Sample & hold. Captures the input on each rising edge of `trigger` that crosses `threshold`. |
 | `toggle` | Flip-flop: each rising edge of `input` that crosses `threshold` flips the output between 0 and `gain` (default 1). The output starts at 0, and `threshold` defaults to 0. Holding the input high doesn't flip it again. While `reset` is above 0 the output stays at 0. Turns a momentary pad into an on/off switch. |

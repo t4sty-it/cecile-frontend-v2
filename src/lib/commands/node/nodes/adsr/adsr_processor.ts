@@ -10,6 +10,11 @@ export class AdsrProcessor extends DisposableProcessor {
   private level: number = 0
   private stage: Stage = 'idle'
   private gate: boolean = false
+  // the gate's value while it is held, clamped to 0-1: the envelope peaks at
+  // it and sustains at sustain * peak, so a velocity patched in as the gate
+  // scales the whole envelope. Read every sample, so a legato velocity change
+  // (gate never dropping to 0) is followed too
+  private peak: number = 0
   // level the current release started from: the release slope is recomputed
   // from it every sample, so the envelope reaches 0 in `release` seconds from
   // whatever level it was at, and still follows `release` being modulated
@@ -39,7 +44,11 @@ export class AdsrProcessor extends DisposableProcessor {
       const decay = Math.max(at(parameters.decay, sample), MIN_TIME) * sampleRate
       const sustain = Math.min(Math.max(at(parameters.sustain, sample), 0), 1)
       const release = Math.max(at(parameters.release, sample), MIN_TIME) * sampleRate
-      const gate = (gateChannel?.[sample] ?? 0) > 0
+      const gateValue = gateChannel?.[sample] ?? 0
+      const gate = gateValue > 0
+
+      if (gate) this.peak = Math.min(gateValue, 1)
+      const sustainLevel = sustain * this.peak
 
       if (gate && !this.gate) {
         // rising edge: (re)start the attack from the current level, no reset to 0
@@ -52,22 +61,23 @@ export class AdsrProcessor extends DisposableProcessor {
 
       switch (this.stage) {
         case 'attack':
-          this.level += 1 / attack
-          if (this.level >= 1) {
-            this.level = 1
-            this.stage = 'decay'
-          }
+          // rises to the peak in `attack` seconds; a retrigger below the
+          // current level goes straight to the decay, which brings it down
+          this.level = Math.min(this.level + this.peak / attack, Math.max(this.level, this.peak))
+          if (this.level >= this.peak) this.stage = 'decay'
           break
         case 'decay':
-          this.level -= (1 - sustain) / decay
-          if (this.level <= sustain) {
-            this.level = sustain
+          // reaches the sustain level in `decay` seconds from the peak, or
+          // from the current level when a retrigger left it above the peak
+          this.level -= (Math.max(this.peak, this.level) - sustainLevel) / decay
+          if (this.level <= sustainLevel) {
+            this.level = sustainLevel
             this.stage = 'sustain'
           }
           break
         case 'sustain':
-          // follows sustain changes while the gate is held
-          this.level = sustain
+          // follows sustain (and velocity) changes while the gate is held
+          this.level = sustainLevel
           break
         case 'release':
           this.level -= this.releaseFrom / release
