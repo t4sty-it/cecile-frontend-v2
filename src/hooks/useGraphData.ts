@@ -22,7 +22,7 @@ export function useGraphData({ onModuleError }: { onModuleError: ModuleErrorHand
 
   // `push` changes the graph without recording it, `commit` records it as an
   // undo step: gestures (drags, placement) push on every move and commit at the end
-  const [snapshot, push, commit, navigate] = useHistory(emptyPatch)
+  const [snapshot, push, commit, navigate, resetHistory] = useHistory(emptyPatch)
   // definitions are group templates defined from the console, global to the patch
   const { nodes, params, edges, definitions, modules } = snapshot
   // execCommand reads it after awaiting the imports, which may take a while
@@ -219,9 +219,10 @@ export function useGraphData({ onModuleError }: { onModuleError: ModuleErrorHand
   const revert = () => navigate(0)
 
   const serialize = () => toSaved(snapshot)
-  // one undo step, so loading over unsaved work can be undone; like undo, the
-  // caller should drop references (selection, viewed group) the patch lacks
-  const load = (patch: Patch) => change(() => patch)
+  // starts over from the patch, with no undo history: the steps were the old
+  // patch's. Like undo, the caller should drop references (selection, viewed
+  // group) the patch lacks
+  const load = (patch: Patch) => resetHistory(patch)
 
   return {
     nodes, params, edges, error, definitions, modules, nodeTypes,

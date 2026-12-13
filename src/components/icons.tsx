@@ -1,5 +1,5 @@
 import {
-  ChevronDown, ChevronRight, CircleQuestionMark, FolderOpen, KeyboardMusic,
+  ChevronDown, ChevronRight, CircleQuestionMark, FilePlus, FolderOpen, KeyboardMusic,
   LayoutGrid, LucideIcon, LucideProps, Maximize2, Menu, Package, Pencil, Save, Settings, Sparkles, Star, Trash, X,
 } from 'lucide-react'
 
@@ -14,6 +14,7 @@ const icon = (Icon: LucideIcon) => {
 
 export const MenuIcon = icon(Menu)
 export const PaletteIcon = icon(LayoutGrid)
+export const NewIcon = icon(FilePlus)
 export const SaveIcon = icon(Save)
 export const LoadIcon = icon(FolderOpen)
 export const MidiIcon = icon(KeyboardMusic)

@@ -13,8 +13,9 @@ editor, which lists their keys.
 |-----|--------|
 | <kbd>Space</kbd> | Focus the console input. |
 | <kbd>p</kbd> | Open the command palette, to place a module from a list. |
+| <kbd>n</kbd> | Start a new, empty patch; asks first if the current one isn't empty. Clears the undo history, so it can't be undone. |
 | <kbd>s</kbd> | Save the patch in this browser, or export it as a `.json` file. Audio files picked in `sample` modules aren't saved. |
-| <kbd>o</kbd> | Load a patch saved in this browser, or import a `.json` file. Loading can be undone. |
+| <kbd>o</kbd> | Load a patch saved in this browser, or import a `.json` file. Loading clears the undo history, so it can't be undone. |
 | <kbd>l</kbd> | Open the Libraries page: browse the modules published by others, see what the patch [imports](language.md#importing-modules), re-enable blocked modules. |
 | <kbd>m</kbd> | Start [MIDI learn](../README.md#midi-learn): touch a control on your MIDI device and the matching module is placed under the cursor. |
 | <kbd>g</kbd> | Collapse the selected nodes into a [group](language.md#groups). |

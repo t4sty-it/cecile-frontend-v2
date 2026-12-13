@@ -10,7 +10,7 @@ import { useMousePositionRef } from "@/hooks/useMousePosition";
 import { buildNode } from "@/lib/commands/node";
 import { MidiLearnResult } from "@/lib/midi/learn";
 import { hintsFor } from "@/lib/lang/hints";
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ancestry, isGroup, viewOf } from "@/lib/group";
 import { useSelectionStore } from "@/contexts/SelectionContext";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -18,14 +18,17 @@ import { useAudioSync } from "@/hooks/useAudioSync";
 import CommandPalette from "@/components/CommandPalette/CommandPalette";
 import { usePlacement } from "@/hooks/usePlacement";
 import AppMenu from "@/components/AppMenu/AppMenu";
-import { LibrariesIcon, LoadIcon, MidiIcon, PaletteIcon, SaveIcon, SettingsIcon, ShowcaseIcon } from "@/components/icons";
+import { LibrariesIcon, LoadIcon, MidiIcon, NewIcon, PaletteIcon, SaveIcon, SettingsIcon, ShowcaseIcon } from "@/components/icons";
 import SettingsDialog from "@/components/SettingsDialog/SettingsDialog";
 import MidiLearnModal from "@/components/MidiLearnModal/MidiLearnModal";
 import SavePatchDialog from "@/components/PatchDialog/SavePatchDialog";
 import LoadPatchDialog from "@/components/PatchDialog/LoadPatchDialog";
 import OpenSharedDialog from "@/components/PatchDialog/OpenSharedDialog";
+import NewPatchDialog from "@/components/PatchDialog/NewPatchDialog";
 import { formatSharedRef, parseSharedRef, repositoryUrl, SharedRef } from "@/lib/showcase/ref";
-import { Patch } from "@/lib/patch";
+import { emptyPatch, Patch } from "@/lib/patch";
+import { formatLocalRef, parseLocalRef } from "@/lib/patch/ref";
+import { loadPatch as loadStoredPatch } from "@/lib/patch/storage";
 import { Clip } from "@/lib/clipboard";
 import { loadImports, registry } from "@/lib/modules/registry";
 import { reportModuleError } from "@/lib/modules/blame";
@@ -49,7 +52,7 @@ export default function GraphPage() {
   const mouseOnCanvas = () => canvasPoint(canvasRef.current, mousePositionRef.current)
   const midiLearn = useMidiLearn()
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [dialog, setDialog] = useState<'save' | 'load' | 'settings' | null>(null)
+  const [dialog, setDialog] = useState<'new' | 'save' | 'load' | 'settings' | null>(null)
   const [patchName, setPatchName] = useState('')
   const placement = usePlacement(
     (id: string, client: Point) => graph.moveNode(id, canvasPoint(canvasRef.current, client)),
@@ -138,39 +141,94 @@ export default function GraphPage() {
     setPatchName(name)
   }
 
-  // A shared patch is in the url hash (see lib/showcase/ref), so the url can
-  // be passed around; one that isn't the loaded one asks before loading.
-  // Coming from a link, the showcase or a publish, it's handled the same way.
+  // The url hash names where the loaded patch comes from: a shared patch (see
+  // lib/showcase/ref), so the url can be passed around, or one saved in this
+  // browser (lib/patch/ref), so a reload reopens it. A shared one that isn't
+  // the loaded one asks before loading; coming from a link, the showcase or a
+  // publish, it's handled the same way. A saved one is the user's own and
+  // loads straight away.
   const { hash } = useLocation()
-  const [loadedShare, setLoadedShare] = useState<string | null>(null)
+  const [loadedHash, setLoadedHash] = useState<string | null>(null)
   const hashRef = parseSharedRef(hash)
-  const pendingShare = hashRef && formatSharedRef(hashRef) !== loadedShare ? hashRef : null
-  // where the loaded patch comes from, linked in the header
-  const loadedRef = loadedShare === null ? undefined : parseSharedRef(loadedShare)
+  const pendingShare = hashRef && formatSharedRef(hashRef) !== loadedHash ? hashRef : null
+  const hashLocal = parseLocalRef(hash)
+  const pendingLocal = hashLocal !== undefined && formatLocalRef(hashLocal) !== loadedHash ? hashLocal : undefined
+  // where the loaded patch comes from, in the header
+  const loadedRef = loadedHash === null ? undefined : parseSharedRef(loadedHash)
+  const loadedLocal = loadedHash === null ? undefined : parseLocalRef(loadedHash)
 
-  const showShare = (key: string | null) => {
-    setLoadedShare(key)
+  const showHash = (key: string | null) => {
+    setLoadedHash(key)
     if (key !== null || hash !== '') routerNavigate(key === null ? '/graph' : `/graph#${key}`, { replace: true })
   }
 
   const loadShared = async (patch: Patch, name: string) => {
     if (pendingShare === null) return
     await loadPatch(patch, name)
-    setLoadedShare(formatSharedRef(pendingShare))
+    setLoadedHash(formatSharedRef(pendingShare))
   }
 
   // declining leaves the url naming the patch still loaded
-  const declineShared = () => showShare(loadedShare)
+  const declineShared = () => showHash(loadedHash)
 
-  // the patch no longer comes from the hash
-  const loadLocalPatch = async (patch: Patch, name: string) => {
+  // an imported file has no name to put in the hash
+  const loadLocalPatch = async (patch: Patch, name: string, stored: boolean) => {
     await loadPatch(patch, name)
-    showShare(null)
+    showHash(stored ? formatLocalRef(name) : null)
+  }
+
+  // the key being opened, so the effect running twice (strict mode, or a
+  // render before the load ends) doesn't load it twice
+  const openingLocal = useRef<string | null>(null)
+  const openLocal = async (name: string) => {
+    try {
+      await loadLocalPatch(loadStoredPatch(name), name, true)
+    } catch (e) {
+      notify(e instanceof Error ? e.message : String(e))
+      // the url goes back to naming the patch still loaded
+      showHash(loadedHash)
+    } finally {
+      openingLocal.current = null
+    }
+  }
+  useEffect(() => {
+    if (pendingLocal === undefined) return
+    const key = formatLocalRef(pendingLocal)
+    if (openingLocal.current === key) return
+    openingLocal.current = key
+    void openLocal(pendingLocal)
+    // runs for the patch the hash names; the functions are new every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingLocal])
+
+  // the hash no longer names a patch that exists
+  const onDeletedLocal = (name: string) => {
+    if (name === loadedLocal) showHash(null)
+  }
+
+  const onSaved = (name: string) => {
+    setPatchName(name)
+    showHash(formatLocalRef(name))
   }
 
   const onPublished = (ref: SharedRef) => {
-    showShare(formatSharedRef(ref))
+    showHash(formatSharedRef(ref))
     setPatchName(ref.repo)
+  }
+
+  const isEmpty = graph.nodes.length == 0
+    && Object.keys(graph.modules).length == 0
+    && Object.keys(graph.definitions).length == 0
+  // starts over as on opening the editor: no undo history to go back to
+  const startNew = () => {
+    graph.load(emptyPatch)
+    navigate(undefined)
+    setPatchName('')
+    showHash(null)
+  }
+  const newPatch = () => {
+    if (isEmpty) startNew()
+    else setDialog('new')
   }
 
   const onPaletteSelect =(nodeType: string) => {
@@ -195,6 +253,7 @@ export default function GraphPage() {
     [['Space'], _ => inputRef.current?.focus()],
     [['m'], () => midiLearn.start(onMidiLearned)],
     [['p'], () => setPaletteOpen(true)],
+    [['n'], newPatch],
     [['s'], () => setDialog('save')],
     [['o'], () => setDialog('load')],
     [['l'], openLibraries],
@@ -273,6 +332,7 @@ export default function GraphPage() {
             </a>
           </>
         }
+        {loadedLocal !== undefined && <>{' - '}{loadedLocal}</>}
       </div>
 
       {path.length > 0 &&
@@ -296,6 +356,7 @@ export default function GraphPage() {
 
       <AppMenu items={[
         { label: 'Command palette', icon: <PaletteIcon size={20} />, shortcut: 'P', onSelect: () => setPaletteOpen(true) },
+        { label: 'New patch', icon: <NewIcon size={20} />, shortcut: 'N', onSelect: newPatch },
         { label: 'Save patch', icon: <SaveIcon size={20} />, shortcut: 'S', onSelect: () => setDialog('save') },
         { label: 'Load patch', icon: <LoadIcon size={20} />, shortcut: 'O', onSelect: () => setDialog('load') },
         { label: 'MIDI learn', icon: <MidiIcon size={20} />, shortcut: 'M', onSelect: () => midiLearn.start(onMidiLearned) },
@@ -318,18 +379,22 @@ export default function GraphPage() {
         <CommandPalette types={graph.nodeTypes} onSelect={onPaletteSelect} onClose={() => setPaletteOpen(false)}/>
       }
 
+      {dialog == 'new' &&
+        <NewPatchDialog onConfirm={startNew} onClose={() => setDialog(null)}/>
+      }
+
       {dialog == 'save' &&
         <SavePatchDialog
           name={patchName}
           serialize={graph.serialize}
-          onSaved={setPatchName}
+          onSaved={onSaved}
           onPublished={onPublished}
           onClose={() => setDialog(null)}
         />
       }
 
       {dialog == 'load' &&
-        <LoadPatchDialog onLoad={loadLocalPatch} onClose={() => setDialog(null)}/>
+        <LoadPatchDialog onLoad={loadLocalPatch} onDeleted={onDeletedLocal} onClose={() => setDialog(null)}/>
       }
 
       {dialog == 'settings' &&

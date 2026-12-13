@@ -133,6 +133,7 @@ be asked for permission the first time.
 | <kbd>m</kbd> | Start MIDI learn |
 | <kbd>l</kbd> | Open the Libraries page (modules published by others) |
 | <kbd>p</kbd> | Open the command palette |
+| <kbd>n</kbd> | Start a new, empty patch (asks first if the current one isn't empty) |
 | <kbd>s</kbd> / <kbd>o</kbd> | Save the patch / load a patch (in the browser or as a `.json` file) |
 | <kbd>g</kbd> / <kbd>Shift</kbd>+<kbd>g</kbd> | Group the selection / ungroup the selected groups |
 | <kbd>a</kbd> / <kbd>Shift</kbd>+<kbd>a</kbd> | Select all / clear the selection |
@@ -143,7 +144,7 @@ be asked for permission the first time.
 | <kbd>Shift</kbd>+<kbd>Enter</kbd> | New line in the console |
 | <kbd>↑</kbd> / <kbd>↓</kbd> | Browse the command history (from the first / last line) |
 
-The palette, save, load, MIDI learn and Libraries are also in the menu at the top right. See
+The palette, new, save, load, MIDI learn and Libraries are also in the menu at the top right. See
 [Shortcuts](docs/shortcuts.md) for the full list, including mouse gestures.
 
 ## Development

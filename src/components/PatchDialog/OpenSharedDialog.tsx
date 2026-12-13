@@ -82,7 +82,7 @@ export default function OpenSharedDialog({ sharedRef, onLoad, onCancel }: {
             <button onClick={onCancel}>Cancel</button>
           </div>
 
-          <p className="patch-dialog__note">Loading replaces the current patch; undo brings it back.</p>
+          <p className="patch-dialog__note">Loading replaces the current patch and clears the undo history: save the current patch first to keep it.</p>
         </>
       }
     </PatchDialog>

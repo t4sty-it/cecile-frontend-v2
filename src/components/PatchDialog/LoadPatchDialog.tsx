@@ -8,10 +8,13 @@ import { usePatchAttempt } from './usePatchAttempt'
 // Loads a patch saved in the browser, or imports one from a file.
 export default function LoadPatchDialog({
   onLoad,
+  onDeleted,
   onClose,
 }: {
-  // may fetch the modules the patch imports first
-  onLoad: (patch: Patch, name: string) => void | Promise<void>,
+  // may fetch the modules the patch imports first; `stored` tells a patch
+  // saved in the browser from an imported file
+  onLoad: (patch: Patch, name: string, stored: boolean) => void | Promise<void>,
+  onDeleted: (name: string) => void,
   onClose: () => void,
 }) {
 
@@ -20,17 +23,18 @@ export default function LoadPatchDialog({
   const fileInput = useRef<HTMLInputElement>(null)
 
   const load = (name: string) => attempt(async () => {
-    await onLoad(loadPatch(name), name)
+    await onLoad(loadPatch(name), name, true)
     onClose()
   })
 
   const remove = (name: string) => attempt(() => {
     deletePatch(name)
     setEntries(listPatches())
+    onDeleted(name)
   })
 
   const importFile = (file: File) => attempt(async () => {
-    await onLoad(await readPatchFile(file), file.name.replace(/(\.cecile)?\.json$/, ''))
+    await onLoad(await readPatchFile(file), file.name.replace(/(\.cecile)?\.json$/, ''), false)
     onClose()
   })
 
@@ -67,7 +71,8 @@ export default function LoadPatchDialog({
       </div>
 
       <p className="patch-dialog__note">
-        Loading replaces the current patch; undo brings it back.
+        Loading replaces the current patch and clears the undo history:
+        save the current patch first to keep it.
         Audio files in sample modules need picking again.
       </p>
     </PatchDialog>
