@@ -3,7 +3,7 @@ import { Point } from '@/data/Point'
 import { useLatest } from '@/hooks/useLatest'
 import { cssClasses } from '@/utils/cssClasses'
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from 'react'
-import { CollapseIcon, DeleteIcon, EditIcon, ExpandIcon } from '@/components/icons'
+import { CollapseIcon, DeleteIcon, EditIcon, ExpandIcon, OpenIcon } from '@/components/icons'
 import './AppNode.scss'
 
 // same as the language's Identifier, so the label stays selectable with `$:label`
@@ -24,6 +24,7 @@ export default function AppNode({
   onMove,
   onMoveEnd,
   onDelete,
+  onOpen,
   onDoubleClick,
   onRelabel,
 }: {
@@ -44,6 +45,8 @@ export default function AppNode({
   onMove?: (delta: Point) => void,
   onMoveEnd?: () => void,
   onDelete?: () => void,
+  // opens the node's subgraph; the button is only shown when given
+  onOpen?: () => void,
   onDoubleClick?: () => void,
   // double-clicking the title edits the label when given; undefined clears it
   onRelabel?: (label: string | undefined) => void,
@@ -178,6 +181,15 @@ export default function AppNode({
           }
         </div>
         <div className="app-node__actions">
+          {onOpen &&
+            <button
+              className='app-node-action icon-button'
+              title="Open"
+              onMouseDown={e => e.stopPropagation()}
+              onDoubleClick={e => e.stopPropagation()}
+              onClick={onOpen}
+            ><OpenIcon /></button>
+          }
           <button className='app-node-action icon-button' title="Delete" onClick={onDelete}><DeleteIcon /></button>
         </div>
       </div>

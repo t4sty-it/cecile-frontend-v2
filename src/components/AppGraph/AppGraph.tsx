@@ -251,6 +251,8 @@ export default function AppGraph({
 
               onRelabel={label => onRelabelNode(node.id, label)}
 
+              onOpen={isGroup(node) ? () => onEnterGroup(node.id) : undefined}
+
               onDoubleClick={isGroup(node) ? () => onEnterGroup(node.id) : undefined}
               
               style={{
