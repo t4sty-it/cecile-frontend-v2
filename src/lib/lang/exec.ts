@@ -23,7 +23,7 @@ type CmdParam = { name: string, value: ParamExpr, written: string }
 const usesVariables = (e: ParamExpr): boolean =>
   e.type == 'variable' ||
   (e.type == 'binary' && (usesVariables(e.left) || usesVariables(e.right))) ||
-  (e.type == 'unit' && usesVariables(e.expr))
+  ((e.type == 'unit' || e.type == 'negate') && usesVariables(e.expr))
 
 // built by the grammar's Param rules
 export type ParamExpr =
@@ -32,6 +32,7 @@ export type ParamExpr =
   | { type: 'symbol', value: string }
   | { type: 'binary', op: '+' | '-' | '*' | '/' | '^', left: ParamExpr, right: ParamExpr }
   | { type: 'unit', unit: Exclude<LiteralUnit, 'note'>, expr: ParamExpr }
+  | { type: 'negate', expr: ParamExpr }
   | { type: 'note', letter: string, accidental: '#' | 'b' | null, octave: number }
 
 type ParamScope = { n: number, z: number, r: number }
@@ -50,6 +51,12 @@ export function evalParamExpr(e: ParamExpr, scope: ParamScope, unit?: ParamUnit)
       if (typeof v !== 'number')
         throw new CommandError(`"${v}" can't have a unit`)
       return convert(v, e.unit, unit)
+    }
+    case 'negate': {
+      const v = evalParamExpr(e.expr, scope, unit)
+      if (typeof v !== 'number')
+        throw new CommandError(`"${v}" can't be used in arithmetic`)
+      return -v
     }
     case 'binary': {
       const l = evalParamExpr(e.left, scope, unit)

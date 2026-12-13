@@ -104,12 +104,18 @@ ParamExpression "param expression"
   }
 
 ParamTerm "param term"
-  = head:ParamExp tail:(_ ("*" / "/" ) _ ParamExp)* {
+  = head:ParamUnary tail:(_ ("*" / "/" ) _ ParamUnary)* {
   	return tail.reduce((left, e) => ({ type: 'binary', op: e[1], left, right: e[3] }), head)
   }
 
+// unary minus binds looser than `^` (`-2^2` is -4) and is allowed in an
+// exponent (`2^-1`); `C-1` is still a note, matched before this
+ParamUnary "param unary"
+  = "-" _ expr:ParamUnary { return { type: 'negate', expr } }
+  / ParamExp
+
 ParamExp "param exponential"
-  = head:ParamFactor tail:(_ ( "^" ) _ ParamFactor)* {
+  = head:ParamFactor tail:(_ ( "^" ) _ (ParamFactor / ParamUnary))* {
   	return tail.reduce((left, e) => ({ type: 'binary', op: '^', left, right: e[3] }), head)
   }
 
@@ -205,8 +211,9 @@ NodeDefinition "node definition"
 Label "label"
   = ":" id:Identifier { return id }
 
+// no sign: a minus is ParamUnary's
 Float "float"
-  = "-"? [0-9]* "." [0-9]* {
+  = [0-9]* "." [0-9]* {
   	return parseFloat(text())
   }
 

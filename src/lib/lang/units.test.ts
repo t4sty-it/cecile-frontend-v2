@@ -103,6 +103,21 @@ test('a param field accepts the same expressions, in the param unit', () => {
   expect(formatValue(0.04, 's')).toBe('0.04')
 })
 
+test('a minus sign negates any operand', () => {
+  expect(evalParamInput('-5')).toBe(-5)
+  expect(evalParamInput('-.5')).toBe(-0.5)
+  expect(evalParamInput('2 * -3')).toBe(-6)
+  expect(evalParamInput('-(2+3)')).toBe(-5)
+  expect(evalParamInput('--2')).toBe(2)
+  expect(evalParamInput('-n')).toBe(-1)
+  expect(evalParamInput('-2^2')).toBe(-4)
+  expect(evalParamInput('2^-1')).toBe(0.5)
+  expect(evalParamInput('-40ms', 's')).toBeCloseTo(-0.04)
+  expect(evalParamInput('3-1')).toBe(2)
+  expect(evalParamInput('C-1', 'midi')).toBe(0)
+  expect(evalParamInput('-sine')).toBeNull()
+})
+
 test('a param keeps the value as written, unless it differs per node', () => {
   const ps = run('knob @freq=C4 @time = 40ms + 2ms @raw=440')
   expect(ps.find(x => x.name == 'freq')?.written).toBe('C4')

@@ -436,6 +436,11 @@ test('exec rejects an option that matches none', () => {
     .toThrow('"zzz" is not an option of shape (sine, square)')
 })
 
+test('exec sets a param to a negative number', () => {
+  const result = exec('osc @frequency=-5', emptyGraph(), valuedBuilders(), p.of(0, 0), {})
+  expect(valueOfParam(result, 'frequency')).toBe(-5)
+})
+
 test('exec rejects a number param set to a symbol', () => {
   expect(() => exec('osc @frequency=loud', emptyGraph(), valuedBuilders(), p.of(0, 0), {}))
     .toThrow('frequency takes a number, not "loud"')
