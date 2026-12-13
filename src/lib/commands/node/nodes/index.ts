@@ -17,6 +17,7 @@ import { display } from "./display"
 import { midiNodes } from "./midi"
 import { clock } from "./clock"
 import { samphold } from "./samphold"
+import { toggle } from "./toggle"
 import { quantizer } from "./quantizer"
 import { mtof } from "./mtof"
 import { sample } from "./sample"
@@ -43,6 +44,7 @@ export const nodes: Record<string, Node> = {
   display,
   clock,
   samphold,
+  toggle,
   quantizer,
   mtof,
   sample,

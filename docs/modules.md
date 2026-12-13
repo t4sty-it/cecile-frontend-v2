@@ -29,8 +29,25 @@ out of an outlet called `output`. Those are the ones a connector uses by default
 | `adsr` | Envelope generator driven by a gate on `input` (on while > 0). `attack`, `decay` and `release` are times in seconds, `sustain` is a level (0–1); all four can be modulated by a signal. Retriggering starts the attack from the current level. |
 | `clip` | Clamps the signal between `min` and `max`. |
 | `samphold` | Sample & hold. Captures the input on each rising edge of `trigger` that crosses `threshold`. |
+| `toggle` | Flip-flop: each rising edge of `input` that crosses `threshold` flips the output between 0 and `gain` (default 1). The output starts at 0, and `threshold` defaults to 0. Holding the input high doesn't flip it again. While `reset` is above 0 the output stays at 0. Turns a momentary pad into an on/off switch. |
 | `quantizer` | Snaps a signal (in semitones) to the nearest note of a `scale` (`major`, `minor harmonic`, `pentatonic`, `chromatic`, or `whole-half`, the diminished scale alternating whole and half steps), after adding `offset`. The main `output` is the note's frequency in Hz (as if through `mtof`), while the `note` outlet gives the note itself. `skip` (an integer, default 0) keeps only every (`skip`+1)th note of the scale, counted from the note nearest to `offset`: with `offset` C4 and the major scale, `skip` 1 gives C4 E4 G4 B4 D5…, `skip` 2 gives C4 F4 B4 E5…. `offset` and `skip` can be modulated: a signal wired into them is added to their value. |
 | `mtof` | Converts MIDI note numbers to frequency in Hz. |
+
+Start and stop a clock with a pad. The `samphold` makes the switch happen on a clock tick, so
+the clock always restarts with a whole pulse:
+
+```cecile
+quantizedToggle := (
+  inlet > toggle > samphold:sh
+  inlet:clock > trigger { $:sh
+  $:sh > g { gain@g=0 > outlet
+  $:clock > $gain
+)
+
+quantizedToggle:qtog
+midi-cc-in } value > $:qtog
+clock > $:qtog
+```
 
 ## Effects
 
