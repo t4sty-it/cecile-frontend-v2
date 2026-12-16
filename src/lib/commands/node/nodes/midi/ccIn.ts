@@ -9,6 +9,8 @@ export const midiCcIn: Node = {
     channelParamData,
     { name: 'cc', type: 'param', dataType: 'string', value: '' },
     { name: 'value', type: 'output', dataType: 'signal' },
+    // the default outlet: value normalized to 0-1
+    { name: 'output', type: 'output', dataType: 'signal' },
   ],
 
   build: actx => new MidiCcIn(actx)
@@ -17,6 +19,7 @@ export const midiCcIn: Node = {
 class MidiCcIn extends MidiInputNode {
 
   private value = this.createOutput()
+  private output = this.createOutput()
   private channel = this.createFilterParam()
   private cc = this.createFilterParam()
 
@@ -28,6 +31,7 @@ class MidiCcIn extends MidiInputNode {
       channel: this.channel.param,
       cc: this.cc.param,
       value: this.value,
+      output: this.output,
     }
   }
 
@@ -37,5 +41,6 @@ class MidiCcIn extends MidiInputNode {
     if (!this.cc.matches(message.controller)) return
 
     this.setOutput(this.value, message.value)
+    this.setOutput(this.output, message.value / 127)
   }
 }

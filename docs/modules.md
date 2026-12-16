@@ -129,8 +129,8 @@ then join the two sides with `merge`.
 ## MIDI input
 
 All MIDI modules have a `device` and a `channel` param. Leave either empty to accept any device
-or channel. MIDI modules have no outlet called `output`, so name the one you want when you
-connect them, e.g. `midi-keyboard-in }frequency > frequency{ osc`.
+or channel. Apart from `midi-cc-in`, MIDI modules have no outlet called `output`, so name the
+one you want when you connect them, e.g. `midi-keyboard-in }frequency > frequency{ osc`.
 
 The easiest way to create one is [MIDI learn](../README.md#midi-learn): press <kbd>m</kbd> and
 move a control on your device.
@@ -140,7 +140,7 @@ move a control on your device.
 | `midi-note-in` | `frequency` and `velocity` of the last note received. |
 | `midi-keyboard-in` | Like `midi-note-in`, but keeps track of held notes (last-note priority) and applies pitch bend (`pitchRange` in semitones). |
 | `midi-pads-in` | Four pads: `velocity1`…`velocity4` follow the velocity of the notes set in `note1`…`note4` (36–39 by default, where pad controllers and General MIDI drums usually start), and drop to 0 when the note is released. |
-| `midi-cc-in` | `value` of a control change (filter by `cc` number). |
+| `midi-cc-in` | `value` of a control change (0–127, filter by `cc` number), and the default `output`: the same value normalized to 0–1. |
 | `midi-pitch-in` | Pitch-bend `pitch`. |
 | `midi-aftertouch-in` | Channel aftertouch `pressure`. |
 | `midi-poly-aftertouch-in` | Polyphonic aftertouch `note` and `pressure`. |
