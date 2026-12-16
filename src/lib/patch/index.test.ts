@@ -61,8 +61,16 @@ describe('patch', () => {
   })
 
   test('rejects unknown versions', () => {
-    expect(catchThrown(() => fromSaved({ ...toSaved(makePatch()), version: 3 }))).toBeInstanceOf(PatchError)
+    expect(catchThrown(() => fromSaved({ ...toSaved(makePatch()), version: 4 }))).toBeInstanceOf(PatchError)
     expect(catchThrown(() => fromSaved('nope'))).toBeInstanceOf(PatchError)
+  })
+
+  test('definitions saved before they had arguments load without any', () => {
+    const patch = makePatch()
+    const { body } = patch.definitions.saw
+    expect(fromSaved({ ...toSaved(patch), version: 2, definitions: { saw: body } }).definitions)
+      .toEqual({ saw: { args: [], body } })
+    expect(catchThrown(() => fromSaved({ ...toSaved(patch), definitions: { saw: body } }))).toBeInstanceOf(PatchError)
   })
 
   test('rejects dangling references', () => {
@@ -83,7 +91,7 @@ describe('patch modules', () => {
   })
 
   test('version 1 patches load without modules', () => {
-    const { modules: _, ...v1 } = { ...toSaved(makePatch()), version: 1 }
+    const { modules: _, ...v1 } = { ...toSaved({ ...makePatch(), definitions: {} }), version: 1 }
     expect(fromSaved(v1).modules).toEqual({})
   })
 

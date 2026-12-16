@@ -102,6 +102,17 @@ param declares (`unit` in its `ParamData`; time, frequency and pitch all
 convert into each other); a param without one gets the number as written
 (`40ms` → 40, a note → its MIDI number). `%` is always ×0.01.
 
+### Definitions and arguments
+
+`name(a, b) := ( commands )` defines a group template, `name(x, y)` creates one
+(parens glued to the name). Arguments are modules or values; see "Arguments" in
+`docs/language.md`:
+
+```
+harmonics(child, count) := ( count*child@frequency=n*110 > outlet )
+harmonics(osc@shape=saw, 4) > out
+```
+
 ### Meta commands
 
 `#name arg1 arg2` dispatches to `src/lib/commands/meta/`, not the graph.

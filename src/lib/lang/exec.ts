@@ -14,16 +14,18 @@ import { edgeKey } from "../id";
 type BaseTerm = {
     node: string | null,
     label: string | null,
-    params?: CmdParam[]
+    params?: CmdParam[] | null
 }
 
 // `written` is the value's source text
 type CmdParam = { name: string, value: ParamExpr, written: string }
 
-const usesVariables = (e: ParamExpr): boolean =>
-  e.type == 'variable' ||
-  (e.type == 'binary' && (usesVariables(e.left) || usesVariables(e.right))) ||
-  ((e.type == 'unit' || e.type == 'negate') && usesVariables(e.expr))
+const someExpr = (e: ParamExpr, test: (e: ParamExpr) => boolean): boolean =>
+  test(e) ||
+  (e.type == 'binary' && (someExpr(e.left, test) || someExpr(e.right, test))) ||
+  ((e.type == 'unit' || e.type == 'negate') && someExpr(e.expr, test))
+
+const usesVariables = (e: ParamExpr) => someExpr(e, x => x.type == 'variable')
 
 // built by the grammar's Param rules
 export type ParamExpr =
@@ -74,11 +76,15 @@ export function evalParamExpr(e: ParamExpr, scope: ParamScope, unit?: ParamUnit)
   }
 }
 
+// the generated type doesn't describe the expression tree
+const parseParamInput = (text: string) =>
+  parse(text, { startRule: 'ParamInput' }) as unknown as ParamExpr
+
 // a number param's value as typed into its field (`40ms`, `C4+7`, `220*2`),
 // in the param's unit; null when it isn't a number expression
 export function evalParamInput(text: string, unit?: ParamUnit): number | null {
   try {
-    const v = evalParamExpr(parse(text, { startRule: 'ParamInput' }) as ParamExpr, { n: 1, z: 0, r: Math.random() }, unit)
+    const v = evalParamExpr(parseParamInput(text), { n: 1, z: 0, r: Math.random() }, unit)
     return typeof v == 'number' && !Number.isNaN(v) ? v : null
   } catch {
     return null
@@ -87,8 +93,22 @@ export function evalParamInput(text: string, unit?: ParamUnit): number | null {
 
 type Creator = BaseTerm & {
   action: 'create',
-  quantity?: number,
-  node: string
+  // a name is an argument of the definition the term is in
+  quantity?: number | string,
+  node: string,
+  args?: CallArg[],
+}
+
+// what a definition is given in `name(...)`
+type CallArg =
+  | { type: 'value', expr: ParamExpr }
+  | { type: 'module' } & ModuleTerm
+
+type ModuleTerm = {
+  node: string,
+  label: string | null,
+  args?: CallArg[],
+  params?: CmdParam[] | null,
 }
 
 type Selector = BaseTerm & {
@@ -117,8 +137,10 @@ type Term = Creator | Selector
 type Graph = g.Graph<Node, Param>
 type NodeBuilders = Record<string, () => [Node, Param[]]>
 
-// group templates by name, as the parsed lines of their body
-export type Definitions = Record<string, Definition['body']>
+// a group template: the parsed lines of its body, and the names of the
+// arguments they can use
+export type Template = { args: string[], body: Definition['body'] }
+export type Definitions = Record<string, Template>
 
 export type Env = {
   definitions?: Definitions,
@@ -126,12 +148,41 @@ export type Env = {
   buildGroup?: () => Node,
 }
 
+// The names a command can use. As in JS, a body sees its arguments, its own
+// definitions, then those of the definitions it's written in and the global
+// ones - never those of the body that instantiates it. Definitions are added
+// as their line runs, so a body can use one that's defined after it.
+type Scope = { names: Map<string, Binding>, parent?: Scope }
+
+type Binding =
+  | { kind: 'template', template: Template, scope: Scope }
+  | { kind: 'arg', name: string, value: ArgValue }
+
+// An argument, resolved where it's written: a value is an expression with no
+// names or variables left (not yet a number, as its units are converted into
+// those of the param it ends up in); a module keeps the scope its names are in
+type ArgValue =
+  | { kind: 'value', expr: ParamExpr }
+  | { kind: 'module', term: ModuleTerm, scope: Scope, stack: Template[] }
+
+// a param along with the scope its value's names are in
+type ScopedParam = CmdParam & { scope: Scope }
+
 type Context = {
-  definitions: Definitions,
+  scope: Scope,
   buildGroup?: () => Node,
   // templates being instantiated, to catch self-reference
-  stack: string[],
+  stack: Template[],
+  depth: number,
+  // the nodes of this body created from an argument, by id: `$arg` selects
+  // them, whatever module the argument is
+  origins: Map<string, Binding>,
 }
+
+// stops definitions that instantiate each other through their arguments
+const MAX_DEPTH = 50
+
+const emptyContext = (): Context => ({ scope: { names: new Map() }, stack: [], depth: 0, origins: new Map() })
 
 // Thrown for invalid-but-anticipated user input (e.g. an unresolvable
 // outlet/inlet name) so callers can catch it and show a message, as opposed
@@ -170,37 +221,47 @@ export function execProgram(
     if (!Object.hasOwn(metaCommands, m.target))
       throw new CommandError(`"#${m.target}" is not a command`)
   })
-  const result = execLines(
+  const global: Scope = { names: new Map() }
+  Object.entries(env.definitions ?? {}).forEach(([name, template]) =>
+    global.names.set(name, { kind: 'template', template, scope: global }))
+
+  const diff = execLines(
     lines,
     graph, nodeBuilders, origin,
-    { definitions: env.definitions ?? {}, buildGroup: env.buildGroup, stack: [] },
+    { ...emptyContext(), scope: global, buildGroup: env.buildGroup },
   )
   metas.forEach(m => execMeta(metaCommands, m))
-  return result
+
+  const definitions = Object.fromEntries([...global.names].flatMap(([name, b]) =>
+    b.kind == 'template' ? [[name, b.template]] : []))
+  return { diff, definitions }
 }
 
-// meta commands are skipped: execProgram runs them
+// meta commands are skipped: execProgram runs them. Definitions go into
+// ctx.scope
 function execLines(
   lines: unknown[],
   graph: Graph,
   nodeBuilders: NodeBuilders,
   origin: Point,
   ctx: Context,
-): { diff: Graph, definitions: Definitions } {
+): Graph {
 
-  const { diff, definitions } = lines.reduce<{ diff: Graph, origin: Point, definitions: Definitions }>(
-    ({ diff, origin, definitions }, line) => {
+  return lines.reduce<{ diff: Graph, origin: Point }>(
+    ({ diff, origin }, line) => {
       if (isMetaCommand(line))
-        return { diff, origin, definitions }
+        return { diff, origin }
 
       if (isHelpedCommand(line))
         throw new CommandError('Help (?) is not implemented yet')
 
-      if (isDefinition(line))
-        return { diff, origin, definitions: { ...definitions, [line.name]: line.body } }
+      if (isDefinition(line)) {
+        ctx.scope.names.set(line.name, { kind: 'template', template: templateOf(line), scope: ctx.scope })
+        return { diff, origin }
+      }
 
       const current = g.union(graph, levelView(diff))
-      const lineDiff = execLine(line as (Term | Connector)[], current, nodeBuilders, origin, { ...ctx, definitions })
+      const lineDiff = execLine(line as (Term | Connector)[], current, nodeBuilders, origin, ctx)
 
       // the next line starts below the nodes this one created
       const shown = levelView(lineDiff)
@@ -212,12 +273,92 @@ function execLines(
       return {
         diff: g.union(diff, lineDiff),
         origin: created.length ? p.add(origin, p.of(0, bottom + lineGap)) : origin,
-        definitions,
       }
     },
-    { diff: emptyGraph(), origin, definitions: ctx.definitions }
-  )
-  return { diff, definitions }
+    { diff: emptyGraph(), origin }
+  ).diff
+}
+
+function templateOf({ name, args, body }: Definition): Template {
+  // a body saved before arguments existed has none
+  const names: string[] = args ?? []
+  const duplicate = names.find((arg, idx) => names.indexOf(arg) != idx)
+  if (duplicate != null)
+    throw new CommandError(`"${name}" has two arguments named "${duplicate}"`)
+  // in a param's value they'd be read as the variable or the note
+  const reserved = names.find(arg => parseParamInput(arg).type != 'symbol')
+  if (reserved != null)
+    throw new CommandError(`"${reserved}" can't name an argument: it already means something in a param's value`)
+  return { args: names, body }
+}
+
+function lookup(scope: Scope, name: string): Binding | undefined {
+  for (let s: Scope | undefined = scope; s != null; s = s.parent) {
+    const binding = s.names.get(name)
+    if (binding != null) return binding
+  }
+  return undefined
+}
+
+// arguments only go by their full name: abbreviated, they'd take over the
+// modules whose names theirs start with
+function lookupArg(scope: Scope, name: string) {
+  const binding = lookup(scope, name)
+  return binding?.kind == 'arg' ? binding : undefined
+}
+
+function templateNames(scope: Scope): string[] {
+  const names = new Set<string>()
+  for (let s: Scope | undefined = scope; s != null; s = s.parent)
+    [...s.names.keys()].forEach(name => names.add(name))
+  return [...names].filter(name => lookup(scope, name)!.kind == 'template')
+}
+
+// a module given by its name alone, which may have been meant as a symbol
+// (`tone(saw)`)
+const isBareName = (t: ModuleTerm) => !t.args?.length && !t.params?.length && t.label == null
+
+// replaces the arguments in an expression with their values
+function closeExpr(e: ParamExpr, scope: Scope): ParamExpr {
+  switch (e.type) {
+    case 'symbol': {
+      const arg = lookupArg(scope, e.value)
+      if (arg == null) return e
+      if (arg.value.kind == 'value') return arg.value.expr
+      if (isBareName(arg.value.term)) return { type: 'symbol', value: arg.value.term.node }
+      throw new CommandError(`"${arg.name}" is a module: it can't be a param's value`)
+    }
+    case 'binary': return { ...e, left: closeExpr(e.left, scope), right: closeExpr(e.right, scope) }
+    case 'unit':
+    case 'negate': return { ...e, expr: closeExpr(e.expr, scope) }
+    default: return e
+  }
+}
+
+const closeVariables = (e: ParamExpr, vars: ParamScope): ParamExpr => {
+  switch (e.type) {
+    case 'variable': return { type: 'number', value: vars[e.name] }
+    case 'binary': return { ...e, left: closeVariables(e.left, vars), right: closeVariables(e.right, vars) }
+    case 'unit':
+    case 'negate': return { ...e, expr: closeVariables(e.expr, vars) }
+    default: return e
+  }
+}
+
+const variablesAt = (idx: number): ParamScope => ({ z: idx, n: idx + 1, r: Math.random() })
+
+// `vars` are those of the instance the argument is for
+function argValue(arg: CallArg, scope: Scope, stack: Template[], vars: ParamScope): ArgValue {
+  if (arg.type == 'module') return { kind: 'module', term: arg, scope, stack }
+
+  if (arg.expr.type == 'symbol')
+    return lookupArg(scope, arg.expr.value)?.value
+      ?? { kind: 'module', term: { node: arg.expr.value, label: null }, scope, stack }
+
+  const expr = closeVariables(closeExpr(arg.expr, scope), vars)
+  // a mistake in it is reported here rather than where it's used
+  evalParamExpr(expr, vars)
+  return { kind: 'value', expr }
 }
 
 const emptyGraph = () => g.graphOf<Node, Param>([], [], [])
@@ -260,7 +401,7 @@ function execLine(
 
   const terms = parsedTerms
     .map(cmd => isSelector(cmd)
-      ? execSelect(graph, cmd)
+      ? execSelect(graph, cmd, ctx)
       : cmd)
     .map((cmd, idx) => isCreator(cmd)
       ? execCreate(
@@ -291,12 +432,24 @@ export function execMeta(metaCommands: Record<string, (...args: string[]) => voi
 }
 
 export function execSelect
-(graph: Graph, cmd: Selector)
+(graph: Graph, cmd: Selector, ctx: Context = emptyContext())
 : Graph
 {
+  const arg = cmd.node != null ? lookupArg(ctx.scope, cmd.node) : undefined
+  if (arg?.value.kind == 'value')
+    throw new CommandError(`"${arg.name}" is a value, not a module`)
+
+  // the nodes made from an argument answer to its name, not to their type's:
+  // the body can't know what it was given
   const matchedNodes = s.filter(
     graph.nodes,
-    node => matchNode(cmd.node, cmd.label, node)
+    node => {
+      if (cmd.node == null) return matchNode(null, cmd.label, node)
+      if (ctx.origins.get(node.id) !== arg) return false
+      return arg == null
+        ? matchNode(cmd.node, cmd.label, node)
+        : cmd.label == null || matchNode(null, cmd.label, node)
+    }
   )
 
   const matchedNodesId = s.valuesOf(matchedNodes).map(node => node.id)
@@ -318,20 +471,90 @@ export function execCreate(
   nodeBuilders: NodeBuilders,
   cmd: Creator,
   origin: Point,
-  ctx: Context = { definitions: {}, stack: [] },
+  ctx: Context = emptyContext(),
 ): Graph {
+  const quantity = quantityOf(cmd.quantity ?? 1, ctx.scope)
+  const module = resolveModule(cmd, ctx.scope, ctx.stack, nodeBuilders)
+  const created = module.template != null
+    ? execInstantiate(nodeBuilders, module, module.template, quantity, origin, ctx)
+    : execBuild(nodeBuilders, module, quantity, origin)
 
-  const nodeName = fuzzyFind(cmd.node, [...Object.keys(ctx.definitions), ...Object.keys(nodeBuilders)])[0]
+  const arg = lookupArg(ctx.scope, cmd.node)
+  if (arg != null)
+    s.valuesOf(levelView(created).nodes).forEach(n => ctx.origins.set(n.id, arg))
+  return created
+}
 
-  if (nodeName == null)
-    throw new CommandError(`"${cmd.node}" is not a valid module name`)
+function quantityOf(quantity: number | string, scope: Scope): number {
+  if (typeof quantity == 'number') return quantity
+  const arg = lookupArg(scope, quantity)
+  if (arg == null)
+    throw new CommandError(`"${quantity}" is not a number of modules, nor an argument`)
+  const value = arg.value.kind == 'value' ? evalParamExpr(arg.value.expr, variablesAt(0)) : undefined
+  if (typeof value != 'number' || !Number.isInteger(value) || value < 0)
+    throw new CommandError(`"${quantity}" must be a whole number to create that many modules`)
+  return value
+}
 
-  if (Object.hasOwn(ctx.definitions, nodeName))
-    return execInstantiate(nodeBuilders, cmd, nodeName, origin, ctx)
+// what a term creates, followed through the arguments it goes by
+type ResolvedModule = {
+  name: string,
+  label: string | null,
+  // only for a group template, with the scope its body is written in
+  template?: { template: Template, scope: Scope },
+  // the arguments between parens, with the scope they're written in
+  args: CallArg[],
+  argScope: Scope,
+  stack: Template[],
+  // the first one that matches a param sets it
+  params: ScopedParam[],
+}
+
+function resolveModule(term: ModuleTerm, scope: Scope, stack: Template[], nodeBuilders: NodeBuilders): ResolvedModule {
+  const params = (term.params ?? []).map(param => ({ ...param, scope }))
+  const args = term.args ?? []
+
+  const arg = lookupArg(scope, term.node)
+  if (arg != null) {
+    const { value } = arg
+    if (value.kind == 'value')
+      throw new CommandError(`"${arg.name}" is a value, not a module`)
+    if (args.length > 0)
+      throw new CommandError(`"${arg.name}" is an argument: set its values with @name=value`)
+    // the params the argument came with are defaults for the body to override
+    const module = resolveModule(value.term, value.scope, value.stack, nodeBuilders)
+    return { ...module, label: term.label ?? module.label, params: [...params, ...module.params] }
+  }
+
+  const name = fuzzyFind(term.node, [...templateNames(scope), ...Object.keys(nodeBuilders)])[0]
+  if (name == null)
+    throw new CommandError(`"${term.node}" is not a valid module name`)
+
+  const binding = lookup(scope, name)
+  if (binding?.kind != 'template' && args.length > 0)
+    throw new CommandError(`"${name}" takes no arguments: set its params with @name=value`)
+
+  return {
+    name,
+    label: term.label,
+    template: binding?.kind == 'template' ? binding : undefined,
+    args,
+    argScope: scope,
+    stack,
+    params,
+  }
+}
+
+function execBuild(
+  nodeBuilders: NodeBuilders,
+  { name: nodeName, label, params: cmdParams }: ResolvedModule,
+  quantity: number,
+  origin: Point,
+): Graph {
 
   const toLabelledNode: (i:[Node, Param[]]) => [Node, Param[]] =
   ([node, params]) => [
-    ({...node, label: cmd.label ?? undefined}),
+    ({...node, label: label ?? undefined}),
     params
   ]
   
@@ -351,16 +574,15 @@ export function execCreate(
   const toValuedParams: (n: [Node, Param[]], idx: number) => [Node, Param[]] = 
   ([node, params], idx) => [
     node,
-    cmd.params
-      ? params.map((param) => _toValuedParam(reverseFuzzyFilter(cmd.params!, param.name, p => p.name), param, idx))
-      : params
+    params.map(param => _toValuedParam(reverseFuzzyFilter(cmdParams, param.name, p => p.name), param, idx))
   ]
 
-  const _toValuedParam: (cmdParam: CmdParam | undefined, param: Param, idx: number) => Param =
+  const _toValuedParam: (cmdParam: ScopedParam | undefined, param: Param, idx: number) => Param =
   (cmdParam, param, idx) => {
     if (!cmdParam) return param
+    const expr = closeExpr(cmdParam.value, cmdParam.scope)
     if (param.options) {
-      const wanted = evalWithContext(cmdParam.value, {idx: idx}) + ''
+      const wanted = evalParamExpr(expr, variablesAt(idx)) + ''
       const option = fuzzyFilter(wanted, param.options, o => o.value + '')[0]
       if (option == null)
         throw new CommandError(`"${wanted}" is not an option of ${param.name} (${param.options.map(o => o.value).join(', ')})`)
@@ -368,7 +590,7 @@ export function execCreate(
     }
 
     const { written: _, ...rest } = param
-    const value = evalWithContext(cmdParam.value, {idx: idx}, param.unit)
+    const value = evalParamExpr(expr, variablesAt(idx), param.unit)
     if (param.dataType == 'number') {
       if (typeof value != 'number')
         throw new CommandError(`${param.name} takes a number, not "${value}"`)
@@ -376,17 +598,16 @@ export function execCreate(
         throw new CommandError(`${param.name} = ${cmdParam.written} isn't a finite number`)
     }
     // the field shows what was written, unless it reads differently on each
-    // node of the batch (`n*10ms`): then it shows this node's own number
-    return typeof value == 'number' && !usesVariables(cmdParam.value)
+    // node of the batch (`n*10ms`) or names an argument, which means nothing
+    // out of its body: then it shows this node's own number
+    const readsTheSame = !usesVariables(cmdParam.value) &&
+      !someExpr(cmdParam.value, e => e.type == 'symbol' && lookupArg(cmdParam.scope, e.value) != null)
+    return typeof value == 'number' && readsTheSame
       ? { ...rest, value, written: cmdParam.written }
       : { ...rest, value }
   }
 
-  const evalWithContext = (e: ParamExpr, ctx: {idx: number}, unit?: ParamUnit) =>
-    evalParamExpr(e, { z: ctx.idx, n: ctx.idx + 1, r: Math.random() }, unit)
-
-
-  return [...Array(cmd.quantity ?? 1).keys()]
+  return [...Array(quantity).keys()]
     .map(_ => nodeBuilders[nodeName]())
     .map(toLabelledNode)
     .map(toPositionedNode)
@@ -401,27 +622,33 @@ export function execCreate(
 }
 
 // each instance is a group whose children are what the template body creates,
-// run on its own; definitions in the body don't leak out of it
+// run on its own with its arguments in scope; definitions in the body don't
+// leak out of it
 function execInstantiate(
   nodeBuilders: NodeBuilders,
-  cmd: Creator,
-  name: string,
+  module: ResolvedModule,
+  { template, scope }: { template: Template, scope: Scope },
+  quantity: number,
   origin: Point,
   ctx: Context,
 ): Graph {
-  if (ctx.stack.includes(name))
+  const { name, label, stack } = module
+  if (stack.includes(template))
     throw new CommandError(`"${name}" is defined in terms of itself`)
   if (ctx.buildGroup == null)
     throw new CommandError(`Cannot create the group "${name}" here`)
-  if (cmd.params)
-    throw new CommandError(`"${name}" is a group: its params can't be set`)
+  if (ctx.depth >= MAX_DEPTH)
+    throw new CommandError(`"${name}" is nested too deep: do its definitions use each other?`)
 
-  const body = ctx.definitions[name]
-  const inner = { ...ctx, stack: [...ctx.stack, name] }
-
-  return [...Array(cmd.quantity ?? 1).keys()]
+  return [...Array(quantity).keys()]
     .map(idx => {
-      const { diff } = execLines(body, emptyGraph(), nodeBuilders, origin, inner)
+      const diff = execLines(template.body, emptyGraph(), nodeBuilders, origin, {
+        ...ctx,
+        scope: { names: bindArgs(module, template, idx), parent: scope },
+        stack: [...stack, template],
+        depth: ctx.depth + 1,
+        origins: new Map(),
+      })
       const nodes = s.valuesOf(diff.nodes)
       const ids = new Set(nodes.map(n => n.id))
       const top = (n: Node) => n.parentId == null || !ids.has(n.parentId)
@@ -429,7 +656,7 @@ function execInstantiate(
       const group: Node = {
         ...ctx.buildGroup!(),
         name,
-        label: cmd.label ?? undefined,
+        label: label ?? undefined,
         group: true,
         position: p.add(origin, verticalOffset(nodes.filter(n => top(n) && isPort(n)).length, idx)),
       }
@@ -441,6 +668,30 @@ function execInstantiate(
       )
     })
     .reduce((acc, cur) => g.union(acc, cur))
+}
+
+// `@name=value` sets the argument with that name, winning over the one
+// between parens, so that a body can set a definition's arguments just as it
+// sets a module's params
+function bindArgs({ name, args, argScope, stack, params }: ResolvedModule, template: Template, idx: number): Map<string, Binding> {
+  if (args.length > template.args.length)
+    throw new CommandError(template.args.length == 0
+      ? `"${name}" takes no arguments`
+      : `Too many arguments for "${name}": it takes ${template.args.join(', ')}`)
+
+  const unknown = params.find(param => fuzzyFind(param.name, template.args).length == 0)
+  if (unknown != null)
+    throw new CommandError(`"${name}" has no argument named "${unknown.name}"`)
+
+  return new Map(template.args.map((argName, i): [string, Binding] => {
+    const param = reverseFuzzyFilter(params, argName, p => p.name)
+    if (param == null && args[i] == null)
+      throw new CommandError(`"${name}" needs a value for its argument "${argName}"`)
+    const value = param != null
+      ? argValue({ type: 'value', expr: param.value }, param.scope, stack, variablesAt(idx))
+      : argValue(args[i], argScope, stack, variablesAt(idx))
+    return [argName, { kind: 'arg', name: argName, value }]
+  }))
 }
 
 export function execConnect(src: Graph, op: Connector, dst: Graph): Graph {

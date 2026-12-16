@@ -38,14 +38,20 @@ MetaArg
 
 // `name := ( commands )` defines a group template; its body is one or more
 // commands, which may span lines inside the parens. Definitions in a body
-// are local to it
+// are local to it. `name(a, b) := ( commands )` gives it arguments
 Definition
-= name:Identifier _ ":=" _ "(" BlankLines head:BodyLine tail:(Newline BlankLines BodyLine)* BlankLines ")" {
+= name:Identifier args:FormalArgs? _ ":=" _ "(" BlankLines head:BodyLine tail:(Newline BlankLines BodyLine)* BlankLines ")" {
 	return {
     action: "define",
     name,
+    args: args ?? [],
     body: [head, ...tail.map(t => t[2])]
   }
+}
+
+FormalArgs "argument names"
+= "(" _ head:Identifier tail:(_ "," _ Identifier)* _ ")" {
+	return [head, ...tail.map(t => t[3])]
 }
 
 BodyLine
@@ -91,7 +97,7 @@ ParamList
   }
 
 Param "param"
-  = "@" name:Identifier _ "=" _ value:(ParamExpression / ParamSymbol) {
+  = "@" name:Identifier _ "=" _ value:ParamExpression {
   	// `written`: the value as typed, shown in the param's field
   	return { name, value, written: text().replace(/^@[^=]*=\s*/, '') }
   }
@@ -125,7 +131,7 @@ ParamFactor "param factor"
   } / ParamValue
 
 // a unit or a note is glued to what it follows and must end the word, so
-// `40msx` or `C4b` fall through to ParamSymbol instead of half-matching
+// `C4b` falls through to the symbol instead of half-matching
 ParamValue
   = Note
   / value:(Float / Integer) unit:Unit? {
@@ -133,6 +139,7 @@ ParamValue
   	return unit ? { type: 'unit', unit, expr: num } : num
   }
   / name:("n" / "z" / "r") !IdentifierChar { return { type: 'variable', name } }
+  / ParamSymbol
 
 Unit "unit"
   = unit:("ms"i / "s"i / "hz"i / "bpm"i / "%") !IdentifierChar {
@@ -148,10 +155,11 @@ Note "note"
 
 // a param value on its own, as typed into a param's field in the UI
 ParamInput
-  = _ value:(ParamExpression / ParamSymbol) _ {
+  = _ value:ParamExpression _ {
   	return value
   }
 
+// an option of the param (`saw`), or an argument of the definition around it
 ParamSymbol
   = id:Identifier {
   	return { type: 'symbol', value: id }
@@ -183,8 +191,8 @@ Selector "selector"
   }
 
 Creator "creator"
-  = quantity:( Integer _ "*" _ )? n:NodeDefinition {
-    if (!n.node) throw new Error('Expected a node type to create')
+  = quantity:( (Integer / Identifier) _ "*" _ )? n:Instance {
+    // a name is an argument of the definition around it
     const q = (quantity && quantity[0]) ?? 1
   	return {
     	action: 'create',
@@ -193,6 +201,30 @@ Creator "creator"
     }
   }
 
+
+// a node type or a definition, with the definition's arguments
+Instance
+  = node:Identifier args:CallArgs? label:Label? {
+  	return {
+    	node,
+        args: args ?? [],
+        label
+    }
+  }
+
+CallArgs "arguments"
+  = "(" _ head:CallArg tail:(_ "," _ CallArg)* _ ")" {
+  	return [head, ...tail.map(t => t[3])]
+  }
+
+// a lone name may be either: which one depends on what it's used for
+CallArg
+  = expr:ParamExpression &(_ [,)]) {
+  	return { type: 'value', expr }
+  }
+  / node:Instance _ params:ParamList? {
+  	return { type: 'module', node: node.node, args: node.args, label: node.label, params }
+  }
 
 NodeDefinition "node definition"
   = node:Identifier label:Label? {

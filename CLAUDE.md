@@ -37,6 +37,7 @@ Language shape (see the grammar for the authoritative syntax):
 - **Selector**: `$<nodeType>[:label]` — selects existing nodes matching a fuzzy name/label match instead of creating new ones.
 - **Connector**: `<`, `=`, `>` between two terms, meaning many-to-one / one-to-one / one-to-many respectively, e.g. `osc > gain` or `osc = gain`. An optional `label{` / `}label` around the connector targets a specific inlet/outlet (param) by fuzzy name instead of the default `input`/`output`.
 - **Params**: `@name=expr` after a term sets a node's param, e.g. `osc @frequency=440`. Param expressions support `+ - * / ^`, parens, and the special variables `n`/`z` (1-indexed / 0-indexed position within a batch of created nodes) and `r` (random), plus symbol values for string/option params.
+- **Definitions**: `name(a, b) := ( ... )` makes a group template, instantiated as `name(osc@shape=saw, 220)`. Arguments are modules or values, resolved where they're written (lexical scoping, see `Scope` in `exec.ts`) and only matched by their full name; `$a` selects the nodes created from argument `a`, `@a=` sets it by name.
 - **Meta commands**: `#name arg1 arg2` dispatch to a separate registry (`src/lib/commands/meta/`) instead of the graph (e.g. `#log`), and don't produce graph nodes.
 - Appending `?` to any command is parsed as a help request (`action: 'help'`) — not yet implemented: `exec.ts` throws a `CommandError` for it.
 

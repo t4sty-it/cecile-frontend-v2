@@ -432,6 +432,66 @@ Unlabelled inlets are named `input`, `i1`, `i2`, ..., and unlabelled outlets
 inlet and outlet can therefore be connected without naming them, as in
 `osc > mygroup > out`.
 
+### Arguments
+
+A definition can take arguments, named between parens after its name. They
+stand for values or for whole modules, given when the group is created:
+
+```cecile
+voice(freq, cutoff) := ( osc @shape=saw @frequency=freq > filter @frequency=cutoff > outlet )
+voice(220, 800) > out
+```
+
+Here an argument is a module, which the definition creates four times:
+
+```cecile
+harmonics(child) := ( 4*child @frequency=n*110 > gain @gain=0.2 > outlet )
+harmonics(osc @shape=saw) > out
+```
+
+The parens must follow the name with no space in between. An argument can be:
+
+- a **value**, for a param (`@frequency=freq`), in an expression
+  (`@frequency=freq*2`) or as a count (`count*child`). Notes and units work as
+  usual: `voice(A3, 2000hz)`. Put spaces around a minus (`freq - 10`), as
+  `freq-10` is a name;
+- an **option** of a param, such as `saw`;
+- a **module** or a **definition**, with its own params and arguments:
+  `harmonics(osc @shape=saw)`, `harmonics(voice(220, 800))`. A group made with
+  the mouse has no definition, so it can't be given.
+
+**Params.** The params given with a module are defaults: the ones the
+definition sets win. `harmonics(osc @shape=saw @frequency=50)` still plays 110,
+220, 330 and 440 Hz. Their `n`, `z` and `r` are evaluated for every copy.
+
+**By name.** `@name=value` after a definition sets the argument with that name,
+so `voice(220, 800)` is the same as `voice @freq=220 @cutoff=800`. This lets
+`harmonics` take definitions as well as modules, as long as they have a
+`frequency` argument. Arguments can also be given in part, leaving the rest to
+the definition that receives them:
+
+```cecile
+harmonics(child) := ( 4*child @frequency=n*110 > gain @gain=0.2 > outlet )
+pluck(frequency, cutoff) := ( osc @shape=saw @frequency=frequency > filter @frequency=cutoff > outlet )
+harmonics(pluck @cutoff=800) > out
+```
+
+**Selecting.** Inside the definition, `$child` selects the modules created from
+the argument `child`, whatever they are. Selecting them by type doesn't work:
+`$osc` only finds the oscillators the definition itself creates.
+
+```cecile
+vibrato(child) := (
+  child > outlet
+  osc @frequency=5 > gain @gain=10 > frequency{ $child
+)
+vibrato(osc @shape=saw) > out
+```
+
+Arguments are always written in full, never abbreviated, and can't be called
+`n`, `z`, `r` or like a note (`a1`). They're set once, when the group is
+created: to change something while it plays, use an inlet.
+
 ### Scope
 
 - A definition made at the top of a command is **global**. It stays
@@ -452,9 +512,13 @@ inlet and outlet can therefore be connected without naming them, as in
   because `voice` only exists inside `stack`.
 - Defining a name again replaces the old definition for later commands.
   Groups that already exist are left as they are.
-- Names are resolved when a group is created, not when it is defined. A
-  definition can therefore use a group defined after it, as long as that
-  group exists by the time the first one is created.
+- A definition can use a group defined after it, as long as that group exists
+  by the time the first one is created.
+- A definition sees the names around the place it's written in: its arguments,
+  its local definitions, those of the definitions it's inside of, then the
+  global ones. It never sees the local names of a definition that uses it.
+  Likewise, an argument means what it means where the group is created, even if
+  the definition has something else by that name.
 
 ### Rules and limitations
 
@@ -463,8 +527,9 @@ inlet and outlet can therefore be connected without naming them, as in
 - Selectors outside a group never see inside it. After `supersaw`, the line
   `$osc > gain` does not reach the oscillators in the group, but
   `$supersaw > gain` connects the group itself.
-- A group has no params of its own, so `supersaw @freq=220` is an error. Feed
-  values in through an inlet instead.
+- A group has no params of its own: `@name=value` sets an
+  [argument](#arguments), and is an error if the definition has none by that
+  name.
 - A definition can't use itself, directly or through another group:
   `loop := ( loop )` fails as soon as `loop` is created.
 - Group names follow the [naming rules](#naming-rules), so they can't start

@@ -450,3 +450,149 @@ test('exec rejects a number param that is not finite', () => {
   expect(() => exec('osc @frequency=1/0', emptyGraph(), valuedBuilders(), p.of(0, 0), {}))
     .toThrow("frequency = 1/0 isn't a finite number")
 })
+
+// definitions with arguments
+
+// runs a program on modules with a shape, a frequency and a gain param each
+function runWithArgs(program: string) {
+  let count = 0
+  const node = (name: string, ports: string[]) => (): [Node, Param[]] => {
+    const id = `${name}${count++}`
+    const signal = (param: string, type: 'input' | 'output'): Param =>
+      ({ id: `${id}.${param}`, dataType: 'signal', name: param, type, parentId: id })
+    return [
+      { id, name, position: pos() },
+      ports.length == 0 ? [signal('input', 'input'), signal('output', 'output')] : [
+        signal('input', 'input'),
+        { id: `${id}.shape`, dataType: 'string', name: 'shape', type: 'param', parentId: id, value: 'sine', options: ['sine', 'sawtooth', 'square'].map(value => ({ value, label: value })) },
+        { id: `${id}.frequency`, dataType: 'number', name: 'frequency', type: 'input', parentId: id, value: 1, unit: 'hz' },
+        signal('output', 'output'),
+      ],
+    ]
+  }
+  const { diff, definitions } = execProgram(program, emptyGraph(), {
+    oscillator: node('oscillator', ['all']), filter: node('filter', ['all']), gain: node('gain', ['all']),
+    inlet: node('inlet', []), outlet: node('outlet', []),
+  }, p.of(0, 0), {}, { buildGroup: () => ({ id: `g${count++}`, name: 'group', position: pos() }) })
+
+  const nodes = valuesOf(diff.nodes)
+  const params = valuesOf(diff.params)
+  const values = (name: string, param: string) => nodes
+    .filter(n => n.name == name)
+    .map(n => params.find(x => x.parentId == n.id && x.name == param)!)
+  return {
+    definitions, nodes, params,
+    edges: valuesOf(diff.edges),
+    freqs: (name = 'oscillator') => values(name, 'frequency').map(x => x.value),
+    written: (name = 'oscillator') => values(name, 'frequency').map(x => x.written),
+    shapes: (name = 'oscillator') => values(name, 'shape').map(x => x.value),
+    count: (name: string) => nodes.filter(n => n.name == name).length,
+  }
+}
+
+const failure = (program: string) => {
+  const e = catchThrown(() => runWithArgs(program))
+  expect(e).toBeInstanceOf(CommandError)
+  return (e as CommandError).message
+}
+
+test('a module argument is created with its params, under those of the body', () => {
+  const harmonics = 'harmonics(child) := ( 4*child@frequency=n*110 > outlet )\n'
+  const merged = runWithArgs(harmonics + 'harmonics(osc@shape=saw)')
+  expect(merged.freqs()).toEqual([110, 220, 330, 440])
+  expect(merged.shapes()).toEqual(Array(4).fill('sawtooth'))
+  // the body wins, however the two are spelled
+  expect(runWithArgs(harmonics + 'harmonics(osc@freq=50)').freqs()).toEqual([110, 220, 330, 440])
+})
+
+test('an argument\'s params are evaluated for each copy', () => {
+  const chorus = 'chorus(child) := ( 4*child > outlet )\n'
+  expect(runWithArgs(chorus + 'chorus(osc@frequency=n*10)').freqs()).toEqual([10, 20, 30, 40])
+  expect(new Set(runWithArgs(chorus + 'chorus(osc@frequency=r)').freqs()).size).toBe(4)
+  expect(runWithArgs(chorus + 'voice(f) := ( osc@freq=f )\nchorus(voice(n*10))').freqs()).toEqual([10, 20, 30, 40])
+})
+
+test('an argument may have the name of the definition it is given', () => {
+  const r = runWithArgs('voice := ( osc > outlet )\npoly(voice) := ( 4*voice > outlet )\npoly(voice)')
+  expect(r.count('voice')).toBe(4)
+  expect(r.count('oscillator')).toBe(4)
+})
+
+test('names are resolved where they are written', () => {
+  const tones = 'tone := ( osc@shape=saw > outlet )\n'
+  // an argument, despite the body's own definition
+  expect(runWithArgs(tones + 'wrap(child) := (\ntone := ( osc@shape=square > outlet )\nchild > outlet\n)\nwrap(tone)').shapes())
+    .toEqual(['sawtooth'])
+  // a definition's body, despite those of the one instantiating it
+  expect(runWithArgs(tones + 'voice := ( tone > outlet )\nwrap := (\ntone := ( osc@shape=square > outlet )\nvoice > outlet\n)\nwrap').shapes())
+    .toEqual(['sawtooth'])
+  // local definitions see the arguments around them
+  expect(runWithArgs('outer(f) := (\none := ( osc@frequency=f )\n2*one\n)\nouter(7)').freqs()).toEqual([7, 7])
+  // and a definition can come after the one that uses it
+  expect(runWithArgs('a := ( b )\nb := ( osc )\na').count('oscillator')).toBe(1)
+})
+
+test('arguments only go by their full name', () => {
+  const r = runWithArgs('f(gainer) := ( gain > gainer )\nf(osc)')
+  expect([r.count('gain'), r.count('oscillator')]).toEqual([1, 1])
+})
+
+test('$argument selects what was created from it, and its type does not', () => {
+  const targets = (line: string) => {
+    const r = runWithArgs(`duo(a, b) := (\na\nb:right\nosc:own\ngain > frequency{ ${line}\n)\nduo(osc@frequency=1, osc@frequency=2)`)
+    const gain = r.nodes.find(n => n.name == 'gain')!.id
+    return r.edges.filter(e => e.src == `${gain}.output`).map(e => r.nodes.filter(n => n.name == 'oscillator').findIndex(n => e.dst == `${n.id}.frequency`))
+  }
+  expect(targets('$a')).toEqual([0])
+  expect(targets('$b')).toEqual([1])
+  expect(targets('$osc')).toEqual([2])
+  expect(targets('$:right')).toEqual([1])
+})
+
+test('value arguments: numbers, notes, units and symbols', () => {
+  const voice = 'voice(f, s) := ( osc@frequency=f@shape=s > filter@frequency=f*2 > outlet )\n'
+  const r = runWithArgs(voice + 'voice(A4, saw)')
+  expect(r.freqs()[0]).toBeCloseTo(440)
+  expect(r.freqs('filter')[0]).toBeCloseTo(880)
+  expect(r.shapes()).toEqual(['sawtooth'])
+  // the field can't show `f`, which means nothing out of the body
+  expect(r.written()).toEqual([undefined])
+  expect(runWithArgs(voice + '2*voice(n*100, square)').freqs()).toEqual([100, 200])
+})
+
+test('an argument can be a count', () => {
+  const poly = 'poly(voice, count) := ( count*voice > outlet )\n'
+  expect(runWithArgs(poly + 'poly(osc, 3)').count('oscillator')).toBe(3)
+  expect(failure(poly + 'poly(osc, 1.5)')).toContain('whole number')
+  expect(failure(poly + 'poly(osc, gain)')).toContain('whole number')
+  expect(failure('many*osc')).toContain('"many"')
+})
+
+test('`@name=` sets a definition\'s argument, as it sets a module\'s param', () => {
+  const defs = 'voice(frequency, cutoff) := ( osc@freq=frequency > filter@freq=cutoff > outlet )\nharmonics(child) := ( 2*child@freq=n*110 )\n'
+  expect(runWithArgs(defs + 'voice(220)@cutoff=800').freqs()).toEqual([220])
+  const r = runWithArgs(defs + 'harmonics(voice@cutoff=800)')
+  expect([r.freqs(), r.freqs('filter')]).toEqual([[110, 220], [800, 800]])
+  expect(runWithArgs(defs + 'harmonics(voice(50, 800))').freqs()).toEqual([110, 220])
+})
+
+test('arguments pass through nested definitions', () => {
+  const r = runWithArgs('twice(x) := ( 2*x > outlet )\ntwice(twice(osc@frequency=5))')
+  expect(r.freqs()).toEqual([5, 5, 5, 5])
+  expect(runWithArgs('twice(x) := ( 2*x )\nmore(x, f) := ( twice(x@frequency=f) )\nmore(osc, 9)').freqs()).toEqual([9, 9])
+})
+
+test('mistakes with arguments are reported', () => {
+  const voice = 'voice(f) := ( osc@freq=f )\n'
+  expect(failure(voice + 'voice')).toContain('needs a value')
+  expect(failure(voice + 'voice(1, 2)')).toContain('Too many')
+  expect(failure(voice + 'voice(1)@nope=2')).toContain('no argument named "nope"')
+  expect(failure(voice + 'voice(gain@freq=2)')).toContain('is a module')
+  expect(failure('osc(2)')).toContain('takes no arguments')
+  expect(failure('f(a, a) := ( osc )')).toContain('two arguments')
+  expect(failure('f(n) := ( osc )')).toContain('can\'t name an argument')
+  expect(failure('f(a1) := ( osc )')).toContain('can\'t name an argument')
+  expect(failure('f(x) := ( x )\nf(3)')).toContain('is a value')
+  expect(failure('f(x) := ( x(2) )\nf(osc)')).toContain('is an argument')
+  expect(failure('f(x) := ( 2*x@x=f )\nf(f)')).toContain('too deep')
+})

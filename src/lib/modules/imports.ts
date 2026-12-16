@@ -50,7 +50,7 @@ export function applyImports(
       if (isLocal(spec.package))
         return {
           imports: { ...imports, [alias]: module.ref },
-          definitions: 'body' in module ? { ...definitions, [alias]: module.body } : definitions,
+          definitions: 'body' in module ? { ...definitions, [alias]: { args: [], body: module.body } } : definitions,
         }
       throw new CommandError(`"${alias}" is already ${existing.package}@${existing.version}: import ${module.ref.version} under another name`)
     }
@@ -66,7 +66,7 @@ export function applyImports(
 
     return {
       imports: { ...imports, [alias]: module.ref },
-      definitions: 'body' in module ? { ...definitions, [alias]: module.body } : definitions,
+      definitions: 'body' in module ? { ...definitions, [alias]: { args: [], body: module.body } } : definitions,
     }
   }, state)
 }

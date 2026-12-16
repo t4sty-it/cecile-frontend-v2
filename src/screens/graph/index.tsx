@@ -290,7 +290,9 @@ export default function GraphPage() {
     if (input.length > 0) graph.clearError()
     setHints(hintsFor(input, {
       names: [...Object.keys(graph.definitions), ...Object.keys(graph.nodeTypes)],
-      paramsOf: name => graph.nodeTypes[name]?.params(),
+      paramsOf: name => Object.hasOwn(graph.definitions, name)
+        ? graph.definitions[name].args.map(arg => ({ name: arg, type: 'param', dataType: 'number' }))
+        : graph.nodeTypes[name]?.params(),
       nodes: view.nodes,
     }))
   }

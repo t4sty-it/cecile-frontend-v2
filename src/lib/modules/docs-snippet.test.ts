@@ -27,7 +27,7 @@ test('the abstraction example of docs/publishing.md runs as an imported group', 
 oscillator:vco > filter > outlet
 lfo > frequency{ $oscillator:vco`)
   const { diff } = execProgram('voice > out', graphOf<Node, Param>([], [], []), builders, p.of(0, 0), {}, {
-    definitions: { voice: body },
+    definitions: { voice: { args: [], body } },
     buildGroup: () => ({ id: '' + Math.random(), name: 'group', group: true, position: p.of(0, 0) }),
   })
   const [nodes, params, edges] = valuesOf(diff)

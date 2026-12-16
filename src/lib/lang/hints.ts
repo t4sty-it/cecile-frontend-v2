@@ -6,7 +6,8 @@ import { parse } from "./parser"
 export type HintContext = {
   // node types and group templates, in the order creators match them
   names: string[],
-  // a node type's params; undefined for a group template or an unknown name
+  // a node type's params, or a group template's arguments; undefined for an
+  // unknown name
   paramsOf: (name: string) => ParamData[] | undefined,
   // the nodes selectors can see
   nodes: { name: string, label?: string }[],
@@ -40,7 +41,7 @@ export function hintsFor(input: string, ctx: HintContext): string[] {
     return complete((param?.options ?? []).map(o => o.value + ''))
   }
   // inside a param expression (`@f=440*n`), not after a `=` connector
-  if (/@[A-Za-z_][\w-]*\s*=[^<>=@{}]*$/.test(before)) return []
+  if (/@[A-Za-z_][\w-]*\s*=[^<>=@{},]*$/.test(before)) return []
 
   const outlet = before.match(/\}\s*$/)
   if (outlet)
@@ -68,8 +69,9 @@ function paramsBefore(prefix: string, ctx: HintContext): ParamData[] {
 }
 
 function lastTerm(prefix: string): ParsedTerm | undefined {
-  // a line opening a template body (`name := ( osc`) only parses from its paren
-  const candidates = [prefix, prefix.slice(prefix.lastIndexOf('(') + 1)]
+  // a line opening a template body (`name := ( osc`) or a list of arguments
+  // (`poly(osc`) only parses from its paren, or from the last comma
+  const candidates = [prefix, prefix.slice(Math.max(prefix.lastIndexOf('('), prefix.lastIndexOf(',')) + 1)]
   for (const text of candidates) {
     try {
       const [line] = parse(text.trimEnd()) as unknown[]

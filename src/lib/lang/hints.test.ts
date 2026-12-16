@@ -70,3 +70,9 @@ test('works on the current line of a program and inside a template body', () => 
 test('a group template has no params to hint', () => {
   expect(hintsFor('voice @', ctx)).toEqual([])
 })
+
+test('completes the arguments of a definition', () => {
+  expect(hintsFor('voice(ga', ctx)).toEqual(['voice(gain'])
+  expect(hintsFor('voice(osc@shape=saw, ga', ctx)).toEqual(['voice(osc@shape=saw, gain'])
+  expect(hintsFor('voice(gain, osc@fr', ctx)).toEqual(['voice(gain, osc@frequency'])
+})
